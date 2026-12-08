@@ -1,3 +1,7 @@
+Скачать msys64
+Скачать Qt
+
+
 > Первичное определение переменных Qt/компиляторов и файлов, когда каталог build/gui-vscode еще не настроен или был удален: 
 
 """
@@ -5,19 +9,19 @@
 $qt = "C:\Qt\6.12.1\mingw_64"
 $mingw = "C:\Qt\Tools\mingw1510_64\bin"
 $cmake = "C:\Qt\Tools\CMake_64\bin\cmake.exe"
-
 $env:Path = "$qt\bin;$mingw;$env:Path"
 $env:QT_PLUGIN_PATH = "$qt\plugins"
-
-& $cmake -S . -B build/gui-vscode -G "MinGW Makefiles" `    // нужна для первоначальной настройки каталога сборки. CMake читает CMakeLists.txt, создаёт Makefile и сохраняет пути к Qt и MinGW в CMakeCache.txt
+& $cmake -S . -B build/gui-vscode -G "MinGW Makefiles" `
     "-DCMAKE_PREFIX_PATH=$qt" `
     "-DCMAKE_CXX_COMPILER=$mingw\g++.exe" `
-    "-DCMAKE_MAKE_PROGRAM=$mingw\mingw32-make.exe"
-
+    "-DCMAKE_MAKE_PROGRAM=$mingw\mingw32-make.exe" `
+    "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
 & $cmake --build build/gui-vscode
 & ".\build\gui-vscode\alphabetical_index_gui.exe"
 
 """
+
+& $cmake -S . -B build/gui-vscode -G "MinGW Makefiles" `  // нужна для первоначальной настройки каталога сборки. CMake читает CMakeLists.txt, создаёт Makefile и сохраняет пути к Qt и MinGW в CMakeCache.txt
 
 > Если терминал новый: 
 
@@ -26,7 +30,6 @@ $env:QT_PLUGIN_PATH = "$qt\plugins"
 $qt = "C:\Qt\6.12.1\mingw_64"
 $mingw = "C:\Qt\Tools\mingw1510_64\bin"
 $cmake = "C:\Qt\Tools\CMake_64\bin\cmake.exe"
-
 $env:Path = "$qt\bin;$mingw;$env:Path"
 $env:QT_PLUGIN_PATH = "$qt\plugins"
 
@@ -42,11 +45,12 @@ $env:QT_PLUGIN_PATH = "$qt\plugins"
 
 """
 
-& $cmake --build build/gui-vscode                    // соберать проект в уже настроенном каталоге build/gui-vscode
+& $cmake --build build/gui-vscode
 & ".\build\gui-vscode\alphabetical_index_gui.exe"
 
 """
 
+& $cmake --build build/gui-vscode // собирать проект в уже настроенном каталоге build/gui-vscode
 
 Как собирается GUI без Qt Creator:
 1. cmake -S . -B build/gui-vscode читает корневой CMakeLists.txt, находит Qt и MinGW и генерирует отдельный Makefile в build/gui-vscode.

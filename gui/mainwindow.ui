@@ -11,270 +11,375 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>MainWindow</string>
+   <string>Алфавитный указатель</string>
   </property>
   <widget class="QWidget" name="centralwidget">
-   <layout class="QGridLayout" name="mainLayout" rowstretch="1,0,2" columnstretch="1,1">
-    <item row="0" column="0" colspan="2">
-     <widget class="QPlainTextEdit" name="inputText"/>
+   <layout class="QVBoxLayout" name="windowLayout">
+    <item alignment="Qt::AlignLeft">
+     <widget class="QPushButton" name="backButton">
+      <property name="visible">
+       <bool>false</bool>
+      </property>
+      <property name="text">
+       <string>Назад</string>
+      </property>
+     </widget>
     </item>
-    <item row="1" column="0">
-     <layout class="QFormLayout" name="paginationSettingsLayout">
-      <property name="rowWrapPolicy">
-       <enum>QFormLayout::WrapAllRows</enum>
+    <item>
+     <widget class="QStackedWidget" name="screens">
+      <property name="currentIndex">
+       <number>0</number>
       </property>
-      <property name="fieldGrowthPolicy">
-       <enum>QFormLayout::AllNonFixedFieldsGrow</enum>
-      </property>
-      <item row="0" column="0">
-       <widget class="QLabel" name="pageSizeLabel">
-        <property name="text">
-         <string>Размер страницы</string>
+      <widget class="QWidget" name="startPage">
+       <layout class="QHBoxLayout" name="startLayout" stretch="1,1">
+        <property name="spacing">
+         <number>24</number>
         </property>
-        <property name="buddy">
-         <cstring>pageSizeSpinBox</cstring>
+        <property name="leftMargin">
+         <number>24</number>
         </property>
-       </widget>
-      </item>
-      <item row="0" column="1">
-       <widget class="QSpinBox" name="pageSizeSpinBox">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Fixed"/>
+        <property name="topMargin">
+         <number>24</number>
         </property>
-        <property name="minimum">
-         <number>2</number>
+        <property name="rightMargin">
+         <number>24</number>
         </property>
-        <property name="maximum">
-         <number>2147483647</number>
-        </property>
-        <property name="value">
-         <number>2</number>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="0">
-       <widget class="QLabel" name="pageUnitLabel">
-        <property name="text">
-         <string>Единица разбиения</string>
-        </property>
-        <property name="buddy">
-         <cstring>pageUnitComboBox</cstring>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="1">
-       <widget class="QComboBox" name="pageUnitComboBox">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Fixed"/>
+        <property name="bottomMargin">
+         <number>24</number>
         </property>
         <item>
-         <property name="text">
-          <string>Слова</string>
-         </property>
+         <widget class="QLabel" name="welcomeLabel">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Ignored" vsizetype="Preferred"/>
+          </property>
+          <property name="font">
+           <font>
+            <pointsize>20</pointsize>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="text">
+           <string>Это алфавитный указатель, который поможет вам индексировать текст, а также проверить быстроту работы структур данных, на основе которых формируются указатели!</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignCenter</set>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+         </widget>
         </item>
         <item>
-         <property name="text">
-          <string>Символы</string>
-         </property>
+         <widget class="QWidget" name="menuButtonsPanel" native="true">
+          <layout class="QVBoxLayout" name="menuButtonsLayout" stretch="1,1">
+           <property name="spacing">
+            <number>2</number>
+           </property>
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>0</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>0</number>
+           </property>
+           <item>
+            <widget class="QPushButton" name="openIndexButton">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Expanding" vsizetype="Expanding"/>
+             </property>
+             <property name="minimumSize">
+              <size>
+               <width>0</width>
+               <height>120</height>
+              </size>
+             </property>
+             <property name="font">
+              <font>
+               <pointsize>18</pointsize>
+              </font>
+             </property>
+             <property name="text">
+              <string>Алфавитный указатель</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="openBenchmarksButton">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Expanding" vsizetype="Expanding"/>
+             </property>
+             <property name="minimumSize">
+              <size>
+               <width>0</width>
+               <height>120</height>
+              </size>
+             </property>
+             <property name="font">
+              <font>
+               <pointsize>18</pointsize>
+              </font>
+             </property>
+             <property name="text">
+              <string>Бенчмарки</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
         </item>
-       </widget>
-      </item>
-     </layout>
-    </item>
-    <item row="1" column="1">
-     <layout class="QFormLayout" name="indexSettingsLayout">
-      <property name="rowWrapPolicy">
-       <enum>QFormLayout::WrapAllRows</enum>
-      </property>
-      <property name="fieldGrowthPolicy">
-       <enum>QFormLayout::AllNonFixedFieldsGrow</enum>
-      </property>
-      <item row="0" column="0">
-       <widget class="QLabel" name="indexTypeLabel">
-        <property name="text">
-         <string>Структура указателя</string>
-        </property>
-        <property name="buddy">
-         <cstring>indexTypeComboBox</cstring>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="1">
-       <widget class="QComboBox" name="indexTypeComboBox">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Fixed"/>
-        </property>
+       </layout>
+      </widget>
+      <widget class="QWidget" name="indexPage">
+        <layout class="QGridLayout" name="mainLayout" rowstretch="1,0,2" columnstretch="1,1">
+         <item row="0" column="0" colspan="2">
+          <widget class="QPlainTextEdit" name="inputText"/>
+         </item>
+         <item row="1" column="0">
+          <layout class="QFormLayout" name="paginationSettingsLayout">
+           <property name="rowWrapPolicy">
+            <enum>QFormLayout::WrapAllRows</enum>
+           </property>
+           <property name="fieldGrowthPolicy">
+            <enum>QFormLayout::AllNonFixedFieldsGrow</enum>
+           </property>
+           <item row="0" column="0">
+            <widget class="QLabel" name="pageSizeLabel">
+             <property name="text">
+              <string>Размер страницы</string>
+             </property>
+             <property name="buddy">
+              <cstring>pageSizeSpinBox</cstring>
+             </property>
+            </widget>
+           </item>
+           <item row="0" column="1">
+            <widget class="QSpinBox" name="pageSizeSpinBox">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Expanding" vsizetype="Fixed"/>
+             </property>
+             <property name="minimum">
+              <number>2</number>
+             </property>
+             <property name="maximum">
+              <number>2147483647</number>
+             </property>
+             <property name="value">
+              <number>2</number>
+             </property>
+            </widget>
+           </item>
+           <item row="1" column="0">
+            <widget class="QLabel" name="pageUnitLabel">
+             <property name="text">
+              <string>Единица разбиения</string>
+             </property>
+             <property name="buddy">
+              <cstring>pageUnitComboBox</cstring>
+             </property>
+            </widget>
+           </item>
+           <item row="1" column="1">
+            <widget class="QComboBox" name="pageUnitComboBox">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Expanding" vsizetype="Fixed"/>
+             </property>
+             <item>
+              <property name="text">
+               <string>Слова</string>
+              </property>
+             </item>
+             <item>
+              <property name="text">
+               <string>Символы</string>
+              </property>
+             </item>
+            </widget>
+           </item>
+          </layout>
+         </item>
+         <item row="1" column="1">
+          <layout class="QFormLayout" name="indexSettingsLayout">
+           <property name="rowWrapPolicy">
+            <enum>QFormLayout::WrapAllRows</enum>
+           </property>
+           <property name="fieldGrowthPolicy">
+            <enum>QFormLayout::AllNonFixedFieldsGrow</enum>
+           </property>
+           <item row="0" column="0">
+            <widget class="QLabel" name="indexTypeLabel">
+             <property name="text">
+              <string>Структура указателя</string>
+             </property>
+             <property name="buddy">
+              <cstring>indexTypeComboBox</cstring>
+             </property>
+            </widget>
+           </item>
+           <item row="0" column="1">
+            <widget class="QComboBox" name="indexTypeComboBox">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Expanding" vsizetype="Fixed"/>
+             </property>
+             <item>
+              <property name="text">
+               <string>Отсортированный массив</string>
+              </property>
+             </item>
+             <item>
+              <property name="text">
+               <string>Хеш-таблица</string>
+              </property>
+             </item>
+            </widget>
+           </item>
+           <item row="1" column="0">
+            <widget class="QLabel" name="bucketCountLabel">
+             <property name="text">
+              <string>Число корзин</string>
+             </property>
+             <property name="buddy">
+              <cstring>bucketCountInput</cstring>
+             </property>
+            </widget>
+           </item>
+           <item row="1" column="1">
+            <widget class="QLineEdit" name="bucketCountInput">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Expanding" vsizetype="Fixed"/>
+             </property>
+             <property name="placeholderText">
+              <string>Положительное целое число</string>
+             </property>
+            </widget>
+           </item>
+           <item row="2" column="0" colspan="2">
+            <widget class="QPushButton" name="buildIndexesButton">
+             <property name="text">
+              <string>Построить указатели</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </item>
+         <item row="2" column="0">
+          <layout class="QVBoxLayout" name="pagesLayout" stretch="0,1">
+           <item>
+            <widget class="QPushButton" name="splitButton">
+             <property name="text">
+              <string>Разбить на страницы</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPlainTextEdit" name="pagesOutput">
+             <property name="readOnly">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </item>
+         <item row="2" column="1">
+          <layout class="QVBoxLayout" name="indexLayout" stretch="0,0,0,0,0,1">
+           <item>
+            <widget class="QLineEdit" name="searchWordInput">
+             <property name="placeholderText">
+              <string>Введите одно слово</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="findWordButton">
+             <property name="text">
+              <string>Найти слово</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QCheckBox" name="caseSensitiveCheckBox">
+             <property name="text">
+              <string>Учитывать регистр</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPlainTextEdit" name="searchOutput">
+             <property name="maximumSize">
+              <size>
+               <width>16777215</width>
+               <height>56</height>
+              </size>
+             </property>
+             <property name="readOnly">
+              <bool>true</bool>
+             </property>
+             <property name="placeholderText">
+              <string>Результат поиска</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="showIndexButton">
+             <property name="text">
+              <string>Показать указатель</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QTableWidget" name="indexTable">
+             <property name="editTriggers">
+              <set>QAbstractItemView::NoEditTriggers</set>
+             </property>
+             <column>
+              <property name="text">
+               <string>Слово</string>
+              </property>
+             </column>
+             <column>
+              <property name="text">
+               <string>Страницы</string>
+              </property>
+             </column>
+            </widget>
+           </item>
+          </layout>
+         </item>
+        </layout>
+      </widget>
+      <widget class="QWidget" name="benchmarksPage">
+       <layout class="QVBoxLayout" name="benchmarksLayout">
         <item>
-         <property name="text">
-          <string>Отсортированный массив</string>
-         </property>
+         <widget class="QLabel" name="benchmarksPlaceholder">
+          <property name="font">
+           <font>
+            <pointsize>20</pointsize>
+           </font>
+          </property>
+          <property name="text">
+           <string>Бенчмарки
+
+Раздел находится в разработке</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignCenter</set>
+          </property>
+          <property name="wordWrap">
+           <bool>true</bool>
+          </property>
+         </widget>
         </item>
-        <item>
-         <property name="text">
-          <string>Хеш-таблица</string>
-         </property>
-        </item>
-       </widget>
-      </item>
-      <item row="1" column="0">
-       <widget class="QLabel" name="bucketCountLabel">
-        <property name="text">
-         <string>Число корзин</string>
-        </property>
-        <property name="buddy">
-         <cstring>bucketCountInput</cstring>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="1">
-       <widget class="QLineEdit" name="bucketCountInput">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Fixed"/>
-        </property>
-        <property name="placeholderText">
-         <string>Положительное целое число</string>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </item>
-    <item row="2" column="0">
-     <layout class="QVBoxLayout" name="pagesLayout" stretch="0,1">
-      <item>
-       <widget class="QPushButton" name="splitButton">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Fixed"/>
-        </property>
-        <property name="text">
-         <string>Разбить на страницы</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QPlainTextEdit" name="pagesOutput">
-        <property name="readOnly">
-         <bool>true</bool>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </item>
-    <item row="2" column="1">
-     <layout class="QVBoxLayout" name="indexLayout" stretch="0,0,0,1">
-      <item>
-       <widget class="QLineEdit" name="searchWordInput">
-        <property name="placeholderText">
-         <string>Введите одно слово</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QCheckBox" name="caseSensitiveCheckBox">
-        <property name="text">
-         <string>Учитывать регистр</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QPlainTextEdit" name="searchOutput">
-        <property name="maximumSize">
-         <size>
-          <width>16777215</width>
-          <height>56</height>
-         </size>
-        </property>
-        <property name="readOnly">
-         <bool>true</bool>
-        </property>
-        <property name="placeholderText">
-         <string>Результат поиска</string>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QTableWidget" name="indexTable">
-        <property name="editTriggers">
-         <set>QAbstractItemView::NoEditTriggers</set>
-        </property>
-        <column>
-         <property name="text">
-          <string>Слово</string>
-         </property>
-        </column>
-        <column>
-         <property name="text">
-          <string>Страницы</string>
-         </property>
-        </column>
-       </widget>
-      </item>
-     </layout>
+       </layout>
+      </widget>
+     </widget>
     </item>
    </layout>
   </widget>
-  <widget class="QMenuBar" name="menubar">
-   <widget class="QMenu" name="menuManualInput">
-    <property name="title">
-     <string>Ручной ввод</string>
-    </property>
-    <addaction name="actionEnterText"/>
-    <addaction name="actionSplitPages"/>
-    <addaction name="actionShowPages"/>
-    <addaction name="actionBuildIndexes"/>
-    <addaction name="actionShowIndex"/>
-    <addaction name="actionFindWord"/>
-   </widget>
-   <widget class="QMenu" name="menuBenchmarks">
-    <property name="title">
-     <string>Бенчмарки</string>
-    </property>
-    <addaction name="actionRunBenchmarks"/>
-    <addaction name="actionShowBenchmarkResults"/>
-   </widget>
-   <addaction name="menuManualInput"/>
-   <addaction name="menuBenchmarks"/>
-  </widget>
   <widget class="QStatusBar" name="statusbar"/>
-  <action name="actionEnterText">
-   <property name="text">
-    <string>Ввести текст</string>
-   </property>
-  </action>
-  <action name="actionSplitPages">
-   <property name="text">
-    <string>Разбить на страницы</string>
-   </property>
-  </action>
-  <action name="actionShowPages">
-   <property name="text">
-    <string>Показать страницы</string>
-   </property>
-  </action>
-  <action name="actionBuildIndexes">
-   <property name="text">
-    <string>Построить указатели</string>
-   </property>
-  </action>
-  <action name="actionShowIndex">
-   <property name="text">
-    <string>Показать указатель</string>
-   </property>
-  </action>
-  <action name="actionFindWord">
-   <property name="text">
-    <string>Найти слово</string>
-   </property>
-  </action>
-  <action name="actionRunBenchmarks">
-   <property name="text">
-    <string>Запустить замеры</string>
-   </property>
-  </action>
-  <action name="actionShowBenchmarkResults">
-   <property name="text">
-    <string>Показать таблицу времени</string>
-   </property>
-  </action>
  </widget>
  <resources/>
  <connections/>

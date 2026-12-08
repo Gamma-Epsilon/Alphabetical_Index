@@ -1,4 +1,3 @@
-#include <QAction>
 #include <QCheckBox>
 #include <QCollator>
 #include <QComboBox>
@@ -10,6 +9,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QStackedWidget>
 #include <QStatusBar>
 #include <QStringList>
 #include <QTableWidget>
@@ -39,22 +39,32 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    statusBar()->hide();
+    connect(ui->openIndexButton, &QPushButton::clicked, this, [this]() {
+        ui->screens->setCurrentWidget(ui->indexPage);
+        ui->backButton->show();
+        statusBar()->show();
+    });
+    connect(ui->openBenchmarksButton, &QPushButton::clicked, this, [this]() {
+        ui->screens->setCurrentWidget(ui->benchmarksPage);
+        ui->backButton->show();
+        statusBar()->hide();
+    });
+    connect(ui->backButton, &QPushButton::clicked, this, [this]() {
+        ui->screens->setCurrentWidget(ui->startPage);
+        ui->backButton->hide();
+        statusBar()->hide();
+    });
     ui->bucketCountInput->setValidator(new QIntValidator(1, std::numeric_limits<int>::max(), ui->bucketCountInput));
     connect(ui->splitButton, &QPushButton::clicked, this, &MainWindow::onSplitButtonClicked);
-    connect(ui->actionEnterText, &QAction::triggered, this, [this]() {
-        ui->inputText->setFocus();
-        statusBar()->showMessage(QStringLiteral("Введите исходный текст."), 3000);
-    });
-    connect(ui->actionSplitPages, &QAction::triggered, this, &MainWindow::onSplitButtonClicked);
-    connect(ui->actionShowPages, &QAction::triggered, this, &MainWindow::showPages);
     connect(ui->inputText, &QPlainTextEdit::textChanged, this, &MainWindow::invalidatePagination);
     connect(ui->pageSizeSpinBox, &QSpinBox::valueChanged, this, &MainWindow::invalidatePagination);
     connect(ui->pageUnitComboBox, &QComboBox::currentIndexChanged, this, &MainWindow::invalidatePagination);
-    connect(ui->actionBuildIndexes, &QAction::triggered, this, &MainWindow::buildIndexes);
+    connect(ui->buildIndexesButton, &QPushButton::clicked, this, &MainWindow::buildIndexes);
     connect(ui->indexTypeComboBox, &QComboBox::currentIndexChanged, this, &MainWindow::onIndexTypeChanged);
     connect(ui->bucketCountInput, &QLineEdit::textChanged, this, &MainWindow::invalidateIndexes);
-    connect(ui->actionShowIndex, &QAction::triggered, this, &MainWindow::showIndex);
-    connect(ui->actionFindWord, &QAction::triggered, this, &MainWindow::findWord);
+    connect(ui->showIndexButton, &QPushButton::clicked, this, &MainWindow::showIndex);
+    connect(ui->findWordButton, &QPushButton::clicked, this, &MainWindow::findWord);
     connect(ui->searchWordInput, &QLineEdit::textChanged, ui->searchOutput, &QPlainTextEdit::clear);
     connect(ui->caseSensitiveCheckBox, &QCheckBox::toggled, this, &MainWindow::onCaseModeChanged);
     ui->indexTable->horizontalHeader()->setStretchLastSection(true);
@@ -133,8 +143,8 @@ void MainWindow::buildIndexes()
 void MainWindow::onIndexTypeChanged()
 {
     const bool hashSelected = ui->indexTypeComboBox->currentIndex() == 1;
-    ui->bucketCountLabel->setEnabled(hashSelected);
-    ui->bucketCountInput->setEnabled(hashSelected);
+    ui->bucketCountLabel->setVisible(hashSelected);
+    ui->bucketCountInput->setVisible(hashSelected);
     invalidateIndexes();
 }
 
@@ -159,11 +169,10 @@ void MainWindow::updateActionAvailability()
     const bool hasIndexes = !std::holds_alternative<std::monostate>(indexes);
     const bool canBuild = hasPages && (ui->indexTypeComboBox->currentIndex() == 0 || ui->bucketCountInput->hasAcceptableInput());
 
-    ui->actionSplitPages->setEnabled(hasText);
-    ui->actionShowPages->setEnabled(hasPages);
-    ui->actionBuildIndexes->setEnabled(canBuild);
-    ui->actionShowIndex->setEnabled(hasIndexes);
-    ui->actionFindWord->setEnabled(hasIndexes);
+    ui->splitButton->setEnabled(hasText);
+    ui->buildIndexesButton->setEnabled(canBuild);
+    ui->showIndexButton->setEnabled(hasIndexes);
+    ui->findWordButton->setEnabled(hasIndexes);
 }
 
 /* Выводит слова и номера страниц из указателя выбранного режима */
