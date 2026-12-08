@@ -15,15 +15,75 @@
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="windowLayout">
-    <item alignment="Qt::AlignLeft">
-     <widget class="QPushButton" name="backButton">
-      <property name="visible">
-       <bool>false</bool>
-      </property>
-      <property name="text">
-       <string>Назад</string>
-      </property>
-     </widget>
+    <item>
+     <layout class="QHBoxLayout" name="navigationLayout" stretch="0,1">
+      <item>
+       <widget class="QPushButton" name="backButton">
+        <property name="text">
+         <string>Назад</string>
+        </property>
+        <property name="visible">
+         <bool>false</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QWidget" name="benchmarkNavigation">
+        <property name="visible">
+         <bool>false</bool>
+        </property>
+        <layout class="QHBoxLayout" name="benchmarkNavigationLayout" stretch="1,1,1,1">
+         <property name="spacing">
+          <number>12</number>
+         </property>
+         <property name="leftMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QPushButton" name="benchmarkSettingsButton">
+           <property name="text">
+            <string>Задать параметры
+экспериментов</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="benchmarkArrayButton">
+           <property name="text">
+            <string>Эксперименты
+SortedArray</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="benchmarkHashButton">
+           <property name="text">
+            <string>Эксперименты
+HashDictionary</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="benchmarkAllButton">
+           <property name="text">
+            <string>Основная
+серия</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+     </layout>
     </item>
     <item>
      <widget class="QStackedWidget" name="screens">
@@ -354,23 +414,346 @@
       <widget class="QWidget" name="benchmarksPage">
        <layout class="QVBoxLayout" name="benchmarksLayout">
         <item>
-         <widget class="QLabel" name="benchmarksPlaceholder">
-          <property name="font">
-           <font>
-            <pointsize>20</pointsize>
-           </font>
+         <widget class="QStackedWidget" name="benchmarkSections">
+          <property name="currentIndex">
+           <number>0</number>
           </property>
-          <property name="text">
-           <string>Бенчмарки
-
-Раздел находится в разработке</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignCenter</set>
-          </property>
-          <property name="wordWrap">
-           <bool>true</bool>
-          </property>
+          <widget class="QWidget" name="benchmarkSettingsPage">
+           <layout class="QVBoxLayout" name="benchmarkSettingsLayout">
+            <item>
+             <widget class="QLabel" name="benchmarkSettingsTitle">
+              <property name="text">
+               <string>Параметры экспериментов</string>
+              </property>
+              <property name="font">
+               <font>
+                <pointsize>16</pointsize>
+                <bold>true</bold>
+               </font>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="benchmarkSettingsColumns" stretch="1,1">
+              <property name="spacing">
+               <number>24</number>
+              </property>
+              <item>
+               <layout class="QFormLayout" name="benchmarkParametersForm">
+                <property name="fieldGrowthPolicy">
+                 <enum>QFormLayout::AllNonFixedFieldsGrow</enum>
+                </property>
+                <property name="formAlignment">
+                 <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
+                </property>
+                <item row="0" column="0">
+                 <widget class="QLabel" name="benchmarkMeasurementCountLabel">
+                  <property name="text">
+                   <string>Число замеров</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="0" column="1">
+                 <widget class="QSpinBox" name="benchmarkMeasurementCount">
+                  <property name="minimum">
+                   <number>1</number>
+                  </property>
+                  <property name="maximum">
+                   <number>2147483647</number>
+                  </property>
+                  <property name="value">
+                   <number>1</number>
+                  </property>
+                 </widget>
+                </item>
+                <item row="1" column="0">
+                 <widget class="QLabel" name="benchmarkQueriesPerGroupLabel">
+                  <property name="text">
+                   <string>Запросов в каждой группе</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="1" column="1">
+                 <widget class="QSpinBox" name="benchmarkQueriesPerGroup">
+                  <property name="minimum">
+                   <number>1</number>
+                  </property>
+                  <property name="maximum">
+                   <number>1073741823</number>
+                  </property>
+                  <property name="value">
+                   <number>5000</number>
+                  </property>
+                 </widget>
+                </item>
+                <item row="3" column="0">
+                 <widget class="QLabel" name="benchmarkPageSizeLabel">
+                  <property name="text">
+                   <string>Размер страницы</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="3" column="1">
+                 <widget class="QSpinBox" name="benchmarkPageSize">
+                  <property name="minimum">
+                   <number>2</number>
+                  </property>
+                  <property name="maximum">
+                   <number>2147483647</number>
+                  </property>
+                  <property name="value">
+                   <number>100</number>
+                  </property>
+                 </widget>
+                </item>
+                <item row="2" column="0">
+                 <widget class="QLabel" name="benchmarkSeedLabel">
+                  <property name="text">
+                   <string>Seed</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="2" column="1">
+                 <widget class="QLineEdit" name="benchmarkSeed">
+                  <property name="text">
+                   <string>42</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="4" column="0">
+                 <widget class="QLabel" name="benchmarkPageUnitLabel">
+                  <property name="text">
+                   <string>Единица разбиения</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="4" column="1">
+                 <widget class="QComboBox" name="benchmarkPageUnit">
+                  <item>
+                   <property name="text">
+                    <string>Слова</string>
+                   </property>
+                  </item>
+                  <item>
+                   <property name="text">
+                    <string>Символы</string>
+                   </property>
+                  </item>
+                 </widget>
+                </item>
+               </layout>
+              </item>
+              <item>
+               <layout class="QVBoxLayout" name="benchmarkPathsLayout">
+                <item>
+                 <widget class="QLabel" name="benchmarkDataDirectoryLabel">
+                  <property name="text">
+                   <string>Папка исходных текстов</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <layout class="QHBoxLayout" name="benchmarkDataDirectoryLayout">
+                  <item>
+                   <widget class="QLineEdit" name="benchmarkDataDirectory"></widget>
+                  </item>
+                  <item>
+                   <widget class="QPushButton" name="benchmarkDataBrowse">
+                    <property name="text">
+                     <string>Обзор…</string>
+                    </property>
+                   </widget>
+                  </item>
+                 </layout>
+                </item>
+                <item>
+                 <widget class="QLabel" name="benchmarkOutputDirectoryLabel">
+                  <property name="text">
+                   <string>Папка результатов</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <layout class="QHBoxLayout" name="benchmarkOutputDirectoryLayout">
+                  <item>
+                   <widget class="QLineEdit" name="benchmarkOutputDirectory"></widget>
+                  </item>
+                  <item>
+                   <widget class="QPushButton" name="benchmarkOutputBrowse">
+                    <property name="text">
+                     <string>Обзор…</string>
+                    </property>
+                   </widget>
+                  </item>
+                 </layout>
+                </item>
+                <item>
+                 <widget class="QLabel" name="benchmarkFilesLabel">
+                  <property name="text">
+                   <string>Тексты для экспериментов</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QListWidget" name="benchmarkFiles">
+                  <property name="minimumSize">
+                   <size>
+                    <width>0</width>
+                    <height>146</height>
+                   </size>
+                  </property>
+                  <property name="selectionMode">
+                   <enum>QAbstractItemView::NoSelection</enum>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <widget class="QLabel" name="benchmarkSettingsHelp">
+              <property name="text">
+               <string>Существующие и отсутствующие запросы: по указанному числу. Смешанная группа содержит вдвое больше запросов. Все методы используют одинаковые запросы и параметры.</string>
+              </property>
+              <property name="wordWrap">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="benchmarkSettingsStatus">
+              <property name="text">
+               <string>Выберите параметры и сохраните их перед запуском</string>
+              </property>
+              <property name="wordWrap">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+            <item alignment="Qt::AlignLeft">
+             <widget class="QPushButton" name="saveBenchmarkSettingsButton">
+              <property name="text">
+               <string>Сохранить параметры</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </widget>
+          <widget class="QWidget" name="benchmarkExperimentPage">
+           <layout class="QVBoxLayout" name="benchmarkExperimentLayout">
+            <item>
+             <widget class="QLabel" name="benchmarkExperimentTitle">
+              <property name="text">
+               <string>Основная серия</string>
+              </property>
+              <property name="font">
+               <font>
+                <pointsize>16</pointsize>
+                <bold>true</bold>
+               </font>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="benchmarkExperimentDescription">
+              <property name="text">
+               <string></string>
+              </property>
+              <property name="wordWrap">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="benchmarkRunLayout">
+              <item>
+               <widget class="QPushButton" name="runBenchmarkButton">
+                <property name="text">
+                 <string>Провести эксперимент</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QProgressBar" name="benchmarkProgress">
+                <property name="visible">
+                 <bool>false</bool>
+                </property>
+                <property name="maximum">
+                 <number>0</number>
+                </property>
+                <property name="textVisible">
+                 <bool>false</bool>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <widget class="QLabel" name="benchmarkStatus">
+              <property name="text">
+               <string>Эксперименты ещё не запускались</string>
+              </property>
+              <property name="wordWrap">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="benchmarkCsvLayout">
+              <item>
+               <widget class="QLabel" name="benchmarkCsvPath">
+                <property name="text">
+                 <string>Папка CSV появится после запуска</string>
+                </property>
+                <property name="wordWrap">
+                 <bool>true</bool>
+                </property>
+                <property name="textInteractionFlags">
+                 <set>Qt::TextSelectableByMouse</set>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="openBenchmarkFolderButton">
+                <property name="text">
+                 <string>Открыть папку CSV</string>
+                </property>
+                <property name="enabled">
+                 <bool>false</bool>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <widget class="QTableWidget" name="benchmarkResultsTable">
+              <property name="editTriggers">
+               <set>QAbstractItemView::NoEditTriggers</set>
+              </property>
+              <property name="selectionBehavior">
+               <enum>QAbstractItemView::SelectRows</enum>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPlainTextEdit" name="benchmarkNotes">
+              <property name="readOnly">
+               <bool>true</bool>
+              </property>
+              <property name="visible">
+               <bool>false</bool>
+              </property>
+              <property name="maximumSize">
+               <size>
+                <width>16777215</width>
+                <height>90</height>
+               </size>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </widget>
          </widget>
         </item>
        </layout>

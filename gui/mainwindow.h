@@ -6,6 +6,10 @@
 #include <variant>
 
 #include "AlphabeticalIndex.hpp"
+#include "Benchmarks.hpp"
+
+class QCloseEvent;
+class QThread;
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -24,6 +28,9 @@ public:
 private slots:
     void onSplitButtonClicked();
 
+protected:
+    void closeEvent(QCloseEvent* event) override;
+
 private:
     template<class Index>
     struct CaseIndexes {
@@ -40,9 +47,20 @@ private:
     void findWord();
     void onCaseModeChanged();
     void updateActionAvailability();
+    void setupBenchmarkUi();
+    bool applyBenchmarkSettings();
+    void showBenchmarkSection(BenchmarkSeries series);
+    void startBenchmarks();
+    void showBenchmarkResults();
 
     Ui::MainWindow *ui;
     PaginationResult paginationResult;
     std::variant<std::monostate, CaseIndexes<ArrayIndex>, CaseIndexes<HashIndex>> indexes;
+    BenchmarkSettings guiBenchmarkSettings; // Общие параметры экспериментов из формы
+    BenchmarkSeries activeBenchmarkSeries = BenchmarkSeries::All; // Открытый раздел экспериментов
+    BenchmarkRunResults savedBenchmarkResults[3]; // Отдельные результаты трёх разделов
+    QString benchmarkMessages[3]; // Состояние последнего запуска каждого раздела
+    QThread* benchmarkThread = nullptr; // Рабочий поток текущего запуска
+    std::string benchmarkError; // Ошибка рабочего потока для отображения после завершения
 };
 #endif // MAINWINDOW_H

@@ -101,4 +101,30 @@ public:
     }
 };
 
+class FileError : public std::exception {
+private:
+    std::string message;
+public:
+    /* Конструкторы */
+    FileError() : message("File error") {}
+    explicit FileError(const std::string& msg) : message(msg) {}
+
+    const char* what() const noexcept override {
+        return message.c_str(); // Возвращение текстового сообщения об ошибке
+    }
+};
+
+class SearchResultsMismatch : public std::exception {
+private:
+    std::string message;
+public:
+    /* Конструкторы */
+    SearchResultsMismatch() : message("Search results do not match") {}
+    explicit SearchResultsMismatch(const std::string& msg) : message(msg) {}
+
+    const char* what() const noexcept override {
+        return message.c_str(); // Возвращение текстового сообщения об ошибке
+    }
+};
+
 #endif /* EXCEPTIONS_H */

@@ -1,18 +1,30 @@
 #include <QCheckBox>
+#include <QCloseEvent>
 #include <QCollator>
 #include <QComboBox>
+#include <QCoreApplication>
+#include <QDesktopServices>
+#include <QDir>
+#include <QFileDialog>
 #include <QHeaderView>
 #include <QIntValidator>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QLocale>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QProgressBar>
+#include <QRegularExpression>
+#include <QRegularExpressionValidator>
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QStringList>
 #include <QTableWidget>
+#include <QThread>
+#include <QUrl>
+#include <QVariant>
 
 #include <algorithm>
 #include <limits>
@@ -48,11 +60,13 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->openBenchmarksButton, &QPushButton::clicked, this, [this]() {
         ui->screens->setCurrentWidget(ui->benchmarksPage);
         ui->backButton->show();
+        ui->benchmarkNavigation->show();
         statusBar()->hide();
     });
     connect(ui->backButton, &QPushButton::clicked, this, [this]() {
         ui->screens->setCurrentWidget(ui->startPage);
         ui->backButton->hide();
+        ui->benchmarkNavigation->hide();
         statusBar()->hide();
     });
     ui->bucketCountInput->setValidator(new QIntValidator(1, std::numeric_limits<int>::max(), ui->bucketCountInput));
@@ -68,13 +82,236 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->searchWordInput, &QLineEdit::textChanged, ui->searchOutput, &QPlainTextEdit::clear);
     connect(ui->caseSensitiveCheckBox, &QCheckBox::toggled, this, &MainWindow::onCaseModeChanged);
     ui->indexTable->horizontalHeader()->setStretchLastSection(true);
+    setupBenchmarkUi();
     onIndexTypeChanged();
 }
 
 /* Освобождает объект интерфейса окна */
 MainWindow::~MainWindow()
 {
+    if(benchmarkThread != nullptr) benchmarkThread->wait();
     delete ui;
+}
+
+/* Не закрывает окно до завершения записи результатов текущего запуска */
+void MainWindow::closeEvent(QCloseEvent* event)
+{
+    if(benchmarkThread != nullptr) {
+        ui->benchmarkStatus->setText(QStringLiteral("Дождитесь завершения экспериментов и сохранения CSV."));
+        event->ignore();
+        return;
+    }
+    QMainWindow::closeEvent(event);
+}
+
+/* Настраивает параметры, навигацию и таблицу бенчмарков */
+void MainWindow::setupBenchmarkUi()
+{
+    QDir projectDirectory(QCoreApplication::applicationDirPath()); // Папка проекта при запуске из каталога сборки
+    while(!projectDirectory.exists(QStringLiteral("benchmark-data")) && projectDirectory.cdUp()) {}
+    if(!projectDirectory.exists(QStringLiteral("benchmark-data"))) projectDirectory = QDir::current();
+    ui->benchmarkDataDirectory->setText(projectDirectory.filePath(QStringLiteral("benchmark-data")));
+    ui->benchmarkOutputDirectory->setText(projectDirectory.filePath(QStringLiteral("run")));
+    ui->benchmarkSeed->setValidator(new QRegularExpressionValidator(QRegularExpression(QStringLiteral("[0-9]{1,10}")), ui->benchmarkSeed));
+
+    const QStringList files = {"10_3_sym.txt", "10_4_sym.txt", "10_5_sym.txt", "10_6_sym.txt", "5x10_6_sym.txt", "10_7_sym.txt"}; // Основные тексты
+    for(const QString& fileName : files) {
+        QListWidgetItem* item = new QListWidgetItem(fileName, ui->benchmarkFiles); // Файл с возможностью выбора
+        item->setCheckState(Qt::Checked);
+    }
+
+    ui->benchmarkSettingsButton->setCheckable(true);
+    ui->benchmarkArrayButton->setCheckable(true);
+    ui->benchmarkHashButton->setCheckable(true);
+    ui->benchmarkAllButton->setCheckable(true);
+    ui->benchmarkSettingsButton->setChecked(true);
+    connect(ui->benchmarkSettingsButton, &QPushButton::clicked, this, [this]() {
+        ui->benchmarkSections->setCurrentWidget(ui->benchmarkSettingsPage);
+        ui->benchmarkSettingsButton->setChecked(true);
+        ui->benchmarkArrayButton->setChecked(false);
+        ui->benchmarkHashButton->setChecked(false);
+        ui->benchmarkAllButton->setChecked(false);
+    });
+    connect(ui->benchmarkArrayButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::SortedArray); });
+    connect(ui->benchmarkHashButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::HashDictionary); });
+    connect(ui->benchmarkAllButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::All); });
+    connect(ui->saveBenchmarkSettingsButton, &QPushButton::clicked, this, [this]() { applyBenchmarkSettings(); });
+    connect(ui->runBenchmarkButton, &QPushButton::clicked, this, &MainWindow::startBenchmarks);
+    connect(ui->benchmarkDataBrowse, &QPushButton::clicked, this, [this]() {
+        const QString directory = QFileDialog::getExistingDirectory(this, QStringLiteral("Папка исходных текстов"), ui->benchmarkDataDirectory->text()); // Выбранная папка текстов
+        if(!directory.isEmpty()) ui->benchmarkDataDirectory->setText(directory);
+    });
+    connect(ui->benchmarkOutputBrowse, &QPushButton::clicked, this, [this]() {
+        const QString directory = QFileDialog::getExistingDirectory(this, QStringLiteral("Папка результатов"), ui->benchmarkOutputDirectory->text()); // Выбранная папка результатов
+        if(!directory.isEmpty()) ui->benchmarkOutputDirectory->setText(directory);
+    });
+    connect(ui->openBenchmarkFolderButton, &QPushButton::clicked, this, [this]() {
+        const int section = static_cast<int>(activeBenchmarkSeries); // Индекс открытого раздела
+        const QString directory = QString::fromStdString(savedBenchmarkResults[section].directory.u8string()); // Папка CSV открытого раздела
+        if(!directory.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(directory));
+    });
+
+    ui->benchmarkResultsTable->setColumnCount(19);
+    ui->benchmarkResultsTable->setHorizontalHeaderLabels({
+        QStringLiteral("Текст"), QStringLiteral("Структура"), QStringLiteral("Операция"), QStringLiteral("Метод"),
+        QStringLiteral("Среднее, мс"), QStringLiteral("Медиана, мс"), QStringLiteral("Группа запросов"), QStringLiteral("Регистр"),
+        QStringLiteral("Запросов"), QStringLiteral("Замеров"), QStringLiteral("Среднее, нс/запрос"), QStringLiteral("Медиана, нс/запрос"),
+        QStringLiteral("Символов"), QStringLiteral("Слов"), QStringLiteral("Ключей"), QStringLiteral("Единица"),
+        QStringLiteral("Размер страницы"), QStringLiteral("Корзин"), QStringLiteral("Seed")
+    });
+    ui->benchmarkResultsTable->horizontalHeader()->setDefaultSectionSize(130);
+}
+
+/* Проверяет введённые параметры и передаёт их модулю бенчмарков */
+bool MainWindow::applyBenchmarkSettings()
+{
+    try {
+        BenchmarkSettings settings; // Параметры из формы GUI
+        settings.series = activeBenchmarkSeries;
+        settings.MeasurementCount = ui->benchmarkMeasurementCount->value();
+        settings.queriesPerGroup = ui->benchmarkQueriesPerGroup->value();
+        settings.pageSize = ui->benchmarkPageSize->value();
+        settings.unit = ui->benchmarkPageUnit->currentIndex() == 0 ? PageUnit::Words : PageUnit::Characters;
+        bool validSeed = false; // Корректность целочисленного значения seed
+        const qulonglong seed = ui->benchmarkSeed->text().toULongLong(&validSeed); // Seed до проверки диапазона unsigned int
+        if(!validSeed || !ui->benchmarkSeed->hasAcceptableInput() || seed > std::numeric_limits<unsigned int>::max()) {
+            throw InvalidArgument("MainWindow::applyBenchmarkSettings - Seed должен быть целым числом от 0 до 4294967295");
+        }
+        settings.seed = static_cast<unsigned int>(seed);
+        if(ui->benchmarkDataDirectory->text().trimmed().isEmpty() || ui->benchmarkOutputDirectory->text().trimmed().isEmpty()) {
+            throw InvalidArgument("MainWindow::applyBenchmarkSettings - Укажите папки текстов и результатов");
+        }
+        const QString dataDirectory = QDir(ui->benchmarkDataDirectory->text()).absolutePath(); // Абсолютный путь исходных текстов
+        const QString outputDirectory = QDir(ui->benchmarkOutputDirectory->text()).absolutePath(); // Абсолютный путь результатов
+        if(!QDir(dataDirectory).exists()) throw InvalidArgument("MainWindow::applyBenchmarkSettings - Папка исходных текстов не существует");
+        settings.dataDirectory = std::filesystem::u8path(dataDirectory.toUtf8().constData());
+        settings.outputDirectory = std::filesystem::u8path(outputDirectory.toUtf8().constData());
+        for(int i = 0; i < ui->benchmarkFiles->count(); ++i) {
+            const QListWidgetItem* item = ui->benchmarkFiles->item(i); // Текущий файл списка
+            if(item->checkState() == Qt::Checked) settings.files.Append(item->text().toStdString());
+        }
+        if(settings.files.GetLength() == 0) throw InvalidArgument("MainWindow::applyBenchmarkSettings - Выберите хотя бы один текст");
+        SetBenchmarkSettings(settings);
+        guiBenchmarkSettings = settings;
+        ui->benchmarkSettingsStatus->setText(QStringLiteral("Параметры сохранены. Выбрано текстов: %1. Смешанных запросов: %2.")
+            .arg(settings.files.GetLength()).arg(settings.queriesPerGroup * 2));
+        return true;
+    } catch(const std::exception& error) {
+        ui->benchmarkSettingsStatus->setText(QString::fromUtf8(error.what()));
+        ui->benchmarkSettingsButton->click();
+        return false;
+    }
+}
+
+/* Открывает раздел выбранной серии, сохраняя результаты остальных разделов */
+void MainWindow::showBenchmarkSection(BenchmarkSeries series)
+{
+    activeBenchmarkSeries = series;
+    ui->benchmarkSettingsButton->setChecked(false);
+    ui->benchmarkArrayButton->setChecked(series == BenchmarkSeries::SortedArray);
+    ui->benchmarkHashButton->setChecked(series == BenchmarkSeries::HashDictionary);
+    ui->benchmarkAllButton->setChecked(series == BenchmarkSeries::All);
+    ui->benchmarkSections->setCurrentWidget(ui->benchmarkExperimentPage);
+    if(series == BenchmarkSeries::SortedArray) {
+        ui->benchmarkExperimentTitle->setText(QStringLiteral("Эксперименты SortedArray"));
+        ui->benchmarkExperimentDescription->setText(QStringLiteral("Построение и поиск Half / Golden по трём группам запросов. Оба режима регистра: 14 экспериментов на текст."));
+    } else if(series == BenchmarkSeries::HashDictionary) {
+        ui->benchmarkExperimentTitle->setText(QStringLiteral("Эксперименты HashDictionary"));
+        ui->benchmarkExperimentDescription->setText(QStringLiteral("Построение и поиск по трём группам запросов. Число корзин равно числу уникальных ключей. Оба режима регистра: 8 экспериментов на текст."));
+    } else {
+        ui->benchmarkExperimentTitle->setText(QStringLiteral("Основная серия"));
+        ui->benchmarkExperimentDescription->setText(QStringLiteral("SortedArray и HashDictionary в обоих режимах регистра: 22 эксперимента на текст, 132 для всех шести текстов."));
+    }
+    showBenchmarkResults();
+}
+
+/* Запускает бенчмарки в рабочем потоке, не блокируя события окна */
+void MainWindow::startBenchmarks()
+{
+    if(benchmarkThread != nullptr || !applyBenchmarkSettings()) return;
+    const int section = static_cast<int>(activeBenchmarkSeries); // Раздел, в котором запущена серия
+    const std::filesystem::path previousDirectory = GetBenchmarkResults().directory; // Папка предыдущего запуска модуля
+    benchmarkError.clear();
+    ui->benchmarkNavigation->setEnabled(false);
+    ui->backButton->setEnabled(false);
+    ui->runBenchmarkButton->setEnabled(false);
+    ui->openBenchmarkFolderButton->setEnabled(false);
+    ui->benchmarkProgress->show();
+    ui->benchmarkResultsTable->setRowCount(0);
+    ui->benchmarkNotes->hide();
+    ui->benchmarkStatus->setText(QStringLiteral("Выполняются подготовка, проверки и замеры. CSV сохраняются после каждого эксперимента."));
+    ui->benchmarkCsvPath->setText(QStringLiteral("Папка нового запуска появится после завершения"));
+
+    benchmarkThread = QThread::create([this]() {
+        try { RunBenchmarks(); }
+        catch(const std::exception& error) { benchmarkError = error.what(); }
+        catch(...) { benchmarkError = "Неизвестная ошибка при выполнении бенчмарков"; }
+    });
+    benchmarkThread->setParent(this);
+    connect(benchmarkThread, &QThread::finished, this, [this, section, previousDirectory]() {
+        const BenchmarkRunResults& results = GetBenchmarkResults(); // Доступ только после завершения рабочего потока
+        const bool newRun = results.directory != previousDirectory; // Успела ли создаться новая папка запуска
+        if(newRun) savedBenchmarkResults[section] = results;
+        if(benchmarkError.empty()) {
+            benchmarkMessages[section] = QStringLiteral("Завершено. Сохранено экспериментов: %1. Сообщений о пропусках: %2.")
+                .arg(results.experiments.GetLength()).arg(results.messages.GetLength());
+        } else {
+            benchmarkMessages[section] = QStringLiteral("Ошибка: %1").arg(QString::fromStdString(benchmarkError));
+            if(newRun) benchmarkMessages[section] += QStringLiteral(" Сохранено экспериментов: %1.").arg(results.experiments.GetLength());
+            else if(savedBenchmarkResults[section].experiments.GetLength() > 0) benchmarkMessages[section] += QStringLiteral(" Показаны результаты предыдущего запуска.");
+        }
+        benchmarkThread = nullptr;
+        ui->benchmarkNavigation->setEnabled(true);
+        ui->backButton->setEnabled(true);
+        ui->runBenchmarkButton->setEnabled(true);
+        ui->benchmarkProgress->hide();
+        showBenchmarkResults();
+    });
+    connect(benchmarkThread, &QThread::finished, benchmarkThread, &QObject::deleteLater);
+    benchmarkThread->start();
+}
+
+/* Заполняет таблицу сохранёнными результатами открытого раздела */
+void MainWindow::showBenchmarkResults()
+{
+    const int section = static_cast<int>(activeBenchmarkSeries); // Индекс открытого раздела
+    const BenchmarkRunResults& results = savedBenchmarkResults[section]; // Результаты последнего запуска этого раздела
+    ui->benchmarkStatus->setText(benchmarkMessages[section].isEmpty() ? QStringLiteral("Эксперименты ещё не запускались") : benchmarkMessages[section]);
+    ui->benchmarkCsvPath->setText(results.directory.empty() ? QStringLiteral("Папка CSV появится после запуска")
+        : QStringLiteral("CSV: %1").arg(QString::fromStdString(results.directory.u8string())));
+    ui->openBenchmarkFolderButton->setEnabled(!results.directory.empty());
+    ui->benchmarkResultsTable->setSortingEnabled(false);
+    ui->benchmarkResultsTable->setRowCount(results.experiments.GetLength());
+    for(int row = 0; row < results.experiments.GetLength(); ++row) {
+        const BenchmarkResult& result = results.experiments[row]; // Текущий завершённый эксперимент
+        const BenchmarkExperiment& experiment = result.experiment; // Параметры строки таблицы
+        const bool isSearch = experiment.operation == "Search"; // Нужны ли значения времени на запрос
+        const QList<QVariant> values = {
+            QString::fromStdString(experiment.fileName), QString::fromStdString(experiment.structure),
+            isSearch ? QStringLiteral("Поиск") : QStringLiteral("Построение"), QString::fromStdString(experiment.searchMethod),
+            result.statistics.meanMilliseconds, result.statistics.medianMilliseconds,
+            experiment.queryGroup.empty() ? QString() : (experiment.queryGroup == "existedKeys" ? QStringLiteral("Существующие")
+                : (experiment.queryGroup == "missedKeys" ? QStringLiteral("Отсутствующие") : QStringLiteral("Смешанные"))),
+            experiment.mode == CaseMode::Depend ? QStringLiteral("С учётом") : QStringLiteral("Без учёта"),
+            experiment.queryCount, result.times.GetLength(),
+            isSearch ? QVariant(result.statistics.meanMilliseconds * 1000000 / experiment.queryCount) : QVariant(),
+            isSearch ? QVariant(result.statistics.medianMilliseconds * 1000000 / experiment.queryCount) : QVariant(),
+            experiment.characterCount, experiment.wordCount, experiment.uniqueKeys,
+            experiment.unit == PageUnit::Words ? QStringLiteral("Слова") : QStringLiteral("Символы"), experiment.pageSize,
+            experiment.bucketCount, experiment.seed
+        }; // Значения столбцов с сохранением числовых типов
+        for(int column = 0; column < values.size(); ++column) {
+            QTableWidgetItem* item = new QTableWidgetItem; // Ячейка таблицы результатов
+            item->setData(Qt::DisplayRole, values[column]);
+            ui->benchmarkResultsTable->setItem(row, column, item);
+        }
+    }
+    ui->benchmarkResultsTable->resizeColumnsToContents();
+    ui->benchmarkResultsTable->setSortingEnabled(true);
+    QStringList messages; // Причины пропуска отдельных текстов и режимов
+    for(int i = 0; i < results.messages.GetLength(); ++i) messages.append(QString::fromStdString(results.messages[i]));
+    ui->benchmarkNotes->setPlainText(messages.join('\n'));
+    ui->benchmarkNotes->setVisible(!messages.isEmpty());
 }
 
 /* Разбивает введённый текст по выбранным настройкам, сохраняет и показывает страницы */

@@ -1,0 +1,15 @@
+file_name,character_count,word_count,unique_keys,page_size,page_unit,structure,case_mode,bucket_count,operation,search_method,query_group,query_count,seed,MeasurementCount,mean_ms,median_ms,mean_ns_per_query,median_ns_per_query
+"10_3_sym.txt",1007,102,73,100,Words,"SortedArray",Depend,0,Build,"","",0,42,1,0.31219999999999998,0.31219999999999998,,
+"10_3_sym.txt",1007,102,73,100,Words,"SortedArray",Depend,0,Search,"Half","existedKeys",5000,42,1,1.5168999999999999,1.5168999999999999,303.38,303.38
+"10_3_sym.txt",1007,102,73,100,Words,"SortedArray",Depend,0,Search,"Half","missedKeys",5000,42,1,0.74219999999999997,0.74219999999999997,148.44,148.44
+"10_3_sym.txt",1007,102,73,100,Words,"SortedArray",Depend,0,Search,"Half","mixedKeys",10000,42,1,1.8576999999999999,1.8576999999999999,185.77000000000001,185.77000000000001
+"10_3_sym.txt",1007,102,73,100,Words,"SortedArray",Depend,0,Search,"Golden","existedKeys",5000,42,1,1.1093999999999999,1.1093999999999999,221.88,221.88
+"10_3_sym.txt",1007,102,73,100,Words,"SortedArray",Depend,0,Search,"Golden","missedKeys",5000,42,1,0.83660000000000001,0.83660000000000001,167.31999999999999,167.31999999999999
+"10_3_sym.txt",1007,102,73,100,Words,"SortedArray",Depend,0,Search,"Golden","mixedKeys",10000,42,1,2.0144000000000002,2.0144000000000002,201.44000000000003,201.44000000000003
+"10_3_sym.txt",1007,102,65,100,Words,"SortedArray",NotDepend,0,Build,"","",0,42,1,0.56410000000000005,0.56410000000000005,,
+"10_3_sym.txt",1007,102,65,100,Words,"SortedArray",NotDepend,0,Search,"Half","existedKeys",5000,42,1,1.002,1.002,200.40000000000001,200.40000000000001
+"10_3_sym.txt",1007,102,65,100,Words,"SortedArray",NotDepend,0,Search,"Half","missedKeys",5000,42,1,0.82010000000000005,0.82010000000000005,164.02000000000001,164.02000000000001
+"10_3_sym.txt",1007,102,65,100,Words,"SortedArray",NotDepend,0,Search,"Half","mixedKeys",10000,42,1,2.0680000000000001,2.0680000000000001,206.80000000000001,206.80000000000001
+"10_3_sym.txt",1007,102,65,100,Words,"SortedArray",NotDepend,0,Search,"Golden","existedKeys",5000,42,1,1.228,1.228,245.59999999999999,245.59999999999999
+"10_3_sym.txt",1007,102,65,100,Words,"SortedArray",NotDepend,0,Search,"Golden","missedKeys",5000,42,1,0.99380000000000002,0.99380000000000002,198.75999999999999,198.75999999999999
+"10_3_sym.txt",1007,102,65,100,Words,"SortedArray",NotDepend,0,Search,"Golden","mixedKeys",10000,42,1,2.1105999999999998,2.1105999999999998,211.06,211.06

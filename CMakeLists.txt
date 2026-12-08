@@ -13,6 +13,7 @@ qt_add_executable(alphabetical_index_gui
     gui/mainwindow.h
     gui/mainwindow.ui
     sources/AlphabeticalIndex.cpp
+    sources/Benchmarks.cpp
 )
 
 target_include_directories(alphabetical_index_gui PRIVATE headers)
