@@ -817,7 +817,7 @@ void ArrayIndexTest() {
     pages.wordPages.Append({"planet!!!", {thirdPage, 1}});
 
     /* Указатель, не зависящий от регистра */
-    ArrayIndex arrayNotDepend = BuildArrayIndex(pages.wordPages);
+    ArrayIndex arrayNotDepend = BuildIndex(pages.wordPages);
 
     assert(arrayNotDepend.GetLength() == 3);  // 3 уникальных слова
 
@@ -829,7 +829,7 @@ void ArrayIndexTest() {
     assert(arrayNotDepend[0].value[0] == 2);
 
     /* Указатель, не зависящий от регистра */
-    ArrayIndex arrayDepend = BuildArrayIndex(pages.wordPages, CaseMode::Depend);
+    ArrayIndex arrayDepend = BuildIndex(pages.wordPages, CaseMode::Depend);
 
     assert(arrayDepend.GetLength() == 7);  // 3 уникальных слова
 
@@ -865,20 +865,20 @@ void ArrayIndexTest() {
     /* Пустой массив страниц */
     PaginationResult empty; 
 
-    ArrayIndex empty_index = BuildArrayIndex(empty.wordPages);
+    ArrayIndex empty_index = BuildIndex(empty.wordPages);
 
     assert(empty_index.GetLength() == 0);
 
-    /* Пустые страницы */
-    PaginationResult someEmptyPages;
+    /* Связный список записей с пропусками в номерах страниц */
+    LinkedList<Entry> someEmptyPages;
     const int second[] = {2};
     const int fourth[] = {4};
 
-    someEmptyPages.wordPages.Append({"planet", {second, 1}});
-    someEmptyPages.wordPages.Append({"planet", {fourth, 1}});
-    someEmptyPages.wordPages.Append({"science", {fourth, 1}});
+    someEmptyPages.Append({"planet", {second, 1}});
+    someEmptyPages.Append({"planet", {fourth, 1}});
+    someEmptyPages.Append({"science", {fourth, 1}});
 
-    ArrayIndex littleEmptyIndex = BuildArrayIndex(someEmptyPages.wordPages);
+    ArrayIndex littleEmptyIndex = BuildIndex(someEmptyPages);
 
     assert(littleEmptyIndex.GetLength() == 2);
 
@@ -911,7 +911,7 @@ void HashIndexTest() {
     pages.wordPages.Append({"PLANET", {thirdPage, 1}});
 
     /* Указатель, не зависящий от регистра */
-    HashIndex dictionaryNotDepend = BuildHashIndex(pages.wordPages, 1);
+    HashIndex dictionaryNotDepend = BuildIndex(pages.wordPages, 1);
     
     assert(dictionaryNotDepend.GetCount() == 3);  // 3 уникальных слова
 
@@ -924,7 +924,7 @@ void HashIndexTest() {
     assert(dictionaryNotDepend.Get("science")[0] == 1 && dictionaryNotDepend.Get("science")[1] == 3);
 
     /* Указатель, зависящий от регистра */
-    HashIndex dictionaryDepend = BuildHashIndex(pages.wordPages, 1, CaseMode::Depend);
+    HashIndex dictionaryDepend = BuildIndex(pages.wordPages, 1, CaseMode::Depend);
     
     assert(dictionaryDepend.GetCount() == 8);  // 8 уникальных слов
 
@@ -944,20 +944,20 @@ void HashIndexTest() {
     /* Пустой массив страниц */
     PaginationResult empty; 
 
-    HashIndex empty_index = BuildHashIndex(empty.wordPages, 1);
+    HashIndex empty_index = BuildIndex(empty.wordPages, 1);
 
     assert(empty_index.GetCount() == 0);
 
-    /* Пустые страницы */
-    PaginationResult someEmptyPages;
+    /* Связный список записей с пропусками в номерах страниц */
+    LinkedList<Entry> someEmptyPages;
     const int second[] = {2};
     const int fourth[] = {4};
 
-    someEmptyPages.wordPages.Append({"planet", {second, 1}});
-    someEmptyPages.wordPages.Append({"planet", {fourth, 1}});
-    someEmptyPages.wordPages.Append({"science", {fourth, 1}});
+    someEmptyPages.Append({"planet", {second, 1}});
+    someEmptyPages.Append({"planet", {fourth, 1}});
+    someEmptyPages.Append({"science", {fourth, 1}});
 
-    HashIndex littleEmptyIndex = BuildHashIndex(someEmptyPages.wordPages, 1);
+    HashIndex littleEmptyIndex = BuildIndex(someEmptyPages, 1);
 
     assert(littleEmptyIndex.GetCount() == 2);
 

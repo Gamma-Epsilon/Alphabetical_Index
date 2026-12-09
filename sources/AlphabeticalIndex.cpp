@@ -212,12 +212,14 @@ std::string GetSymbol(const std::string& word, size_t& bytePosition) {
 
 
 /* Создание указателя на основе массива */
-ArrayIndex BuildArrayIndex(const DynamicArray<KeyValue<std::string, DynamicArray<int>>>& pages, CaseMode mode) {
+ArrayIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages, CaseMode mode) {
     ArrayIndex array; 
+    auto iterator = wordPages.GetIterator();
 
-    for(int i = 0; i < pages.GetLength(); ++i) {
+    while(iterator->HasNext()) {
+        const auto& entry = iterator->Next();
         KeyValue<std::string, DynamicArray<int>> word;
-        word.key = NormalizeWord(pages[i].key, mode);
+        word.key = NormalizeWord(entry.key, mode);
 
         if(word.key.empty()) continue;
 
@@ -225,7 +227,7 @@ ArrayIndex BuildArrayIndex(const DynamicArray<KeyValue<std::string, DynamicArray
 
         // Слово встретилось впервые. Добавляем сразу все его страницы
         if(index == -1) {
-            word.value = pages[i].value;
+            word.value = entry.value;
             array.Add(word);
             continue;
         }
@@ -233,8 +235,8 @@ ArrayIndex BuildArrayIndex(const DynamicArray<KeyValue<std::string, DynamicArray
         // Слово уже есть. Дополняем список страниц в существующей записи
         DynamicArray<int>& pageNumbers = array[index].value;
 
-        for(int j = 0; j < pages[i].value.GetLength(); ++j) {
-            int pageNumber = pages[i].value[j];
+        for(int j = 0; j < entry.value.GetLength(); ++j) {
+            int pageNumber = entry.value[j];
     
             if(pageNumbers.GetLast() != pageNumber) pageNumbers.Append(pageNumber);
         }
@@ -245,24 +247,26 @@ ArrayIndex BuildArrayIndex(const DynamicArray<KeyValue<std::string, DynamicArray
 
 
 /* Создание указателя на основе хеш-таблицы */
-HashIndex BuildHashIndex(const DynamicArray<KeyValue<std::string, DynamicArray<int>>>& pages, int bucketCount, CaseMode mode) {
+HashIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages, int bucketCount, CaseMode mode) {
     HashIndex dictionary(bucketCount); 
+    auto iterator = wordPages.GetIterator();
 
-    for(int i = 0; i < pages.GetLength(); ++i) {
-        std::string word = NormalizeWord(pages[i].key, mode);
+    while(iterator->HasNext()) {
+        const auto& entry = iterator->Next();
+        std::string word = NormalizeWord(entry.key, mode);
         if(word.empty()) continue;
 
         // Слово встретилось впервые. Добавляем сразу все его страницы
         if(!dictionary.ContainsKey(word)) {
-            dictionary.Add(word, pages[i].value);
+            dictionary.Add(word, entry.value);
             continue;
         }
 
         // Слово уже есть. Дополняем список страниц по его ключу
         DynamicArray<int>& pageNumbers = dictionary.Get(word);
 
-        for(int j = 0; j < pages[i].value.GetLength(); ++j) {
-            int pageNumber = pages[i].value[j];
+        for(int j = 0; j < entry.value.GetLength(); ++j) {
+            int pageNumber = entry.value[j];
             
             if(pageNumbers.GetLast() != pageNumber) pageNumbers.Append(pageNumber);
         }

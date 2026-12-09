@@ -5,6 +5,7 @@
 #include <string> 
 
 #include "BaseSequences/DynamicArray.hpp"
+#include "BaseSequences/ISequence.hpp"
 #include "ComplexSequences/SortedArray.hpp"
 #include "Dictionary/HashDictionary.hpp"
 #include "KeyValue.hpp"
@@ -52,9 +53,9 @@ int CountChars(const std::string& word);
 std::string GetSymbol(const std::string& word, size_t& bytePosition);
 
 /* Создание указателя на основе массива */
-ArrayIndex BuildArrayIndex(const DynamicArray<KeyValue<std::string, DynamicArray<int>>>& pages, CaseMode mode = CaseMode::NotDepend);
+ArrayIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages, CaseMode mode = CaseMode::NotDepend);
 
 /* Создание указателя на основе хеш-таблицы */
-HashIndex BuildHashIndex(const DynamicArray<KeyValue<std::string, DynamicArray<int>>>& pages, int bucketCount, CaseMode mode = CaseMode::NotDepend);
+HashIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages, int bucketCount, CaseMode mode = CaseMode::NotDepend);
 
 #endif /* ALPHABETICAL_INDEX_HPP */
