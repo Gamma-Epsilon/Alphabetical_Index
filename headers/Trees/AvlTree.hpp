@@ -5,4 +5,10 @@
 
 #include "../../sources/Trees/AvlTree.tpp"
 
+
+template <class T> 
+class AvlTree : public IBinaryTree<T> {
+
+};
+
 #endif /* AVL_TREE_HPP */

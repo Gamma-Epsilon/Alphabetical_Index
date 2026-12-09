@@ -6,4 +6,11 @@
 
 #include "../../sources/Trees/BinarySearchTree.tpp"
 
+
+template <class T> 
+class BinarySearchTree : public IBinaryTree<T> {
+    /* Конструкторы */
+    
+};
+
 #endif /* BINARY_SEARCH_TREE_HPP */
