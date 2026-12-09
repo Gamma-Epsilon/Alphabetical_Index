@@ -4,8 +4,15 @@
 #include "../Iterators/Iterator.hpp"
 #include "../Pointers/UniquePtr.hpp"
 
+enum struct TraversalOrder {
+    LeftRootRight, // ЛКП
+    RootLeftRight, // КЛП
+    LeftRightRoot, // ЛПК
+};
+
+
 template <class T> 
-class IBinaryTree : {
+class IBinaryTree {
 public:
 
     virtual ~IBinaryTree() = default; 
@@ -18,8 +25,8 @@ public:
 
     virtual int GetCount() const = 0; 
 
-    /* Итератор */
-    virtual UniquePtr<Iterator<T>> GetIterator() const = 0;
+    /* Итераторы для обхода */
+    virtual UniquePtr<Iterator<T>> GetIterator(TraversalOrder order) const = 0; 
     
 };
 

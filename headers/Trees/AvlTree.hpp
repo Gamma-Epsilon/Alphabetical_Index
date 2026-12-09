@@ -7,7 +7,7 @@
 
 
 template <class T> 
-class AvlTree : public IBinaryTree<T> {
+class AvlTree : public BinarySearchTree<T> {
 
 };
 

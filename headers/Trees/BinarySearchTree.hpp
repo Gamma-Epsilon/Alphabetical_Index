@@ -3,14 +3,60 @@
 
 #include "IBinaryTree.hpp"
 #include "../Pointers/UniquePtr.hpp"
-
-#include "../../sources/Trees/BinarySearchTree.tpp"
+#include "../BaseSequences/ISequence.hpp"
 
 
 template <class T> 
 class BinarySearchTree : public IBinaryTree<T> {
-    /* Конструкторы */
-    
+private: 
+    /* Узел дерева */
+    struct Node {
+        T item; 
+        UniquePtr<Node> left; 
+        UniquePtr<Node> right; 
+
+        /* Конструктор */
+        Node(const T& item); 
+
+        /* Копирование */
+        Node(const Node& other);
+    };
+
+    UniquePtr<Node> root; 
+    int count = 0; 
+
+    bool InsertNode(UniquePtr<Node>& node, const T& item);    // "Продолжить вставку с конкретной ветки"
+    bool RemoveNode(UniquePtr<Node>& node, const T& item);    // И находит узел, и получает доступ к указателю, который нужно изменить
+    static UniquePtr<Node> ExtractMin(UniquePtr<Node>& node);
+
+public: 
+
+    /* Конструктор */
+    BinarySearchTree() = default;
+    BinarySearchTree(const T& item); 
+    BinarySearchTree(const ISequence<T>& items);
+
+    /* Копирование */
+    BinarySearchTree(const BinarySearchTree<T>& other);
+    BinarySearchTree<T>& operator=(const BinarySearchTree<T>& other);
+
+    /* Перемещение */
+    BinarySearchTree(BinarySearchTree<T>&& other)               noexcept;
+    BinarySearchTree<T>& operator=(BinarySearchTree<T>&& other) noexcept;
+
+    /* Операции */
+    bool Insert(const T& item) override;
+    bool Remove(const T& item) override;
+
+    const T* Find(const T& item) const override;
+
+    int GetCount() const override;
+
+    /* Итераторы для обхода */
+    UniquePtr<Iterator<T>> GetIterator(TraversalOrder order) const override;
 };
+
+
+#include "../../sources/Trees/BinarySearchTree.tpp"
 
 #endif /* BINARY_SEARCH_TREE_HPP */
