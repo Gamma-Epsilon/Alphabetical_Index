@@ -2,6 +2,7 @@
 #define ALPHABETICAL_INDEX_CPP
 
 #include <sstream> // Для обработки слов
+#include <stdexcept>
 
 #include "../headers/AlphabeticalIndex.hpp"
 
@@ -212,7 +213,8 @@ std::string GetSymbol(const std::string& word, size_t& bytePosition) {
 
 
 /* Создание указателя на основе массива */
-ArrayIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages, CaseMode mode) {
+ArrayIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
+                      CaseMode mode, ArrayIndexTag) {
     ArrayIndex array; 
     auto iterator = wordPages.GetIterator();
 
@@ -247,7 +249,8 @@ ArrayIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>&
 
 
 /* Создание указателя на основе хеш-таблицы */
-HashIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages, int bucketCount, CaseMode mode) {
+HashIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
+                     int bucketCount, CaseMode mode, HashIndexTag) {
     HashIndex dictionary(bucketCount); 
     auto iterator = wordPages.GetIterator();
 
@@ -273,6 +276,16 @@ HashIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& 
     }
 
     return dictionary;
+}
+
+/* Сообщает, что построитель указателя на основе дерева ещё не реализован */
+void BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>&, CaseMode, TreeIndexTag) {
+    throw std::logic_error("BuildIndex - Tree index is not implemented");
+}
+
+/* Сообщает, что построитель указателя на основе списка ещё не реализован */
+void BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>&, CaseMode, ListIndexTag) {
+    throw std::logic_error("BuildIndex - List index is not implemented");
 }
 
 

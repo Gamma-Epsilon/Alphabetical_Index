@@ -14,6 +14,11 @@
 using ArrayIndex = SortedArray<KeyValue<std::string, DynamicArray<int>>>;
 using HashIndex  = HashDictionary<std::string, DynamicArray<int>>;
 
+struct ArrayIndexTag {};
+struct HashIndexTag {};
+struct TreeIndexTag {};
+struct ListIndexTag {};
+
 /* Для возможности разбиения по кол-ву символов или слов */
 enum class PageUnit {
     Words, 
@@ -53,9 +58,19 @@ int CountChars(const std::string& word);
 std::string GetSymbol(const std::string& word, size_t& bytePosition);
 
 /* Создание указателя на основе массива */
-ArrayIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages, CaseMode mode = CaseMode::NotDepend);
+ArrayIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
+                      CaseMode mode, ArrayIndexTag);
 
 /* Создание указателя на основе хеш-таблицы */
-HashIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages, int bucketCount, CaseMode mode = CaseMode::NotDepend);
+HashIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
+                     int bucketCount, CaseMode mode, HashIndexTag);
+
+/* Заглушка построителя указателя на основе дерева */
+void BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
+                CaseMode mode, TreeIndexTag);
+
+/* Заглушка построителя указателя на основе списка */
+void BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
+                CaseMode mode, ListIndexTag);
 
 #endif /* ALPHABETICAL_INDEX_HPP */

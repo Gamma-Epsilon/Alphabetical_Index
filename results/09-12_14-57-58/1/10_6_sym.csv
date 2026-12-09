@@ -1,0 +1,15 @@
+file_name,character_count,word_count,unique_keys,page_size,page_unit,structure,case_mode,bucket_count,operation,search_method,query_group,query_count,seed,measurement,time_ms,time_ns_per_query
+"10_6_sym.txt",1000000,100870,11551,100,Words,"SortedArray",Depend,0,Build,"","",0,42,1,1380.8559,
+"10_6_sym.txt",1000000,100870,11551,100,Words,"SortedArray",Depend,0,Search,"Half","existedKeys",5000,42,1,1.6725000000000001,334.5
+"10_6_sym.txt",1000000,100870,11551,100,Words,"SortedArray",Depend,0,Search,"Half","missedKeys",5000,42,1,1.1079000000000001,221.58000000000001
+"10_6_sym.txt",1000000,100870,11551,100,Words,"SortedArray",Depend,0,Search,"Half","mixedKeys",10000,42,1,2.7879999999999998,278.80000000000001
+"10_6_sym.txt",1000000,100870,11551,100,Words,"SortedArray",Depend,0,Search,"Golden","existedKeys",5000,42,1,1.6677,333.54000000000002
+"10_6_sym.txt",1000000,100870,11551,100,Words,"SortedArray",Depend,0,Search,"Golden","missedKeys",5000,42,1,1.1414,228.28
+"10_6_sym.txt",1000000,100870,11551,100,Words,"SortedArray",Depend,0,Search,"Golden","mixedKeys",10000,42,1,2.7976000000000001,279.75999999999999
+"10_6_sym.txt",1000000,100870,4097,100,Words,"SortedArray",NotDepend,0,Build,"","",0,42,1,444.64920000000001,
+"10_6_sym.txt",1000000,100870,4097,100,Words,"SortedArray",NotDepend,0,Search,"Half","existedKeys",5000,42,1,1.49,298
+"10_6_sym.txt",1000000,100870,4097,100,Words,"SortedArray",NotDepend,0,Search,"Half","missedKeys",5000,42,1,1.1594,231.88
+"10_6_sym.txt",1000000,100870,4097,100,Words,"SortedArray",NotDepend,0,Search,"Half","mixedKeys",10000,42,1,2.6818,268.18000000000001
+"10_6_sym.txt",1000000,100870,4097,100,Words,"SortedArray",NotDepend,0,Search,"Golden","existedKeys",5000,42,1,1.5165999999999999,303.31999999999999
+"10_6_sym.txt",1000000,100870,4097,100,Words,"SortedArray",NotDepend,0,Search,"Golden","missedKeys",5000,42,1,1.3743000000000001,274.86000000000001
+"10_6_sym.txt",1000000,100870,4097,100,Words,"SortedArray",NotDepend,0,Search,"Golden","mixedKeys",10000,42,1,2.8176000000000001,281.75999999999999

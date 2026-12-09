@@ -133,7 +133,7 @@ void VerifySearchResults(const ArrayIndex& array, const HashIndex& dictionary,
 double MeasureBuild(const WordPages& wordPages, CaseMode mode) {
 
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now(); // Начало замера
-    const ArrayIndex array = BuildIndex(wordPages, mode);                                 // Новый указатель для одного замера
+    const ArrayIndex array = BuildIndex(wordPages, mode, ArrayIndexTag{}); // Новый указатель для одного замера
     const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();   // Конец замера
 
     return std::chrono::duration<double, std::milli>(end - start).count();
@@ -145,7 +145,7 @@ double MeasureBuild(const WordPages& wordPages, int bucketCount, CaseMode mode) 
     if(bucketCount < 1) throw SizeIsIncorrect("Benchmarks::MeasureBuild - Bucket count must be at least 1");
 
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now(); // Начало замера
-    const HashIndex dictionary = BuildIndex(wordPages, bucketCount, mode);                // Новый указатель для одного замера
+    const HashIndex dictionary = BuildIndex(wordPages, bucketCount, mode, HashIndexTag{}); // Новый указатель для одного замера
     const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();   // Конец замера
 
     return std::chrono::duration<double, std::milli>(end - start).count();
@@ -376,7 +376,7 @@ void RunBenchmarks() {
         for(int caseIndex = 0; caseIndex < 2; ++caseIndex) {
            
             const CaseMode mode = caseIndex == 0 ? CaseMode::Depend : CaseMode::NotDepend; // Режим текущей серии
-            const ArrayIndex array = BuildIndex(dataset.pagination.wordPages, mode); // Готовый массив вне замеров
+            const ArrayIndex array = BuildIndex(dataset.pagination.wordPages, mode, ArrayIndexTag{}); // Готовый массив вне замеров
             const int uniqueKeys = array.GetLength(); // Число уникальных ключей выбранного режима
             if(uniqueKeys == 0) {
                 benchmarkResults.messages.Append("Файл: " + dataset.fileName + "; режим: "
@@ -386,7 +386,7 @@ void RunBenchmarks() {
             }
 
             const SearchQueries queries = MakeSearchQueries(array, settings.queriesPerGroup, settings.seed); // Общие запросы для всех методов
-            const HashIndex dictionary = BuildIndex(dataset.pagination.wordPages, uniqueKeys, mode); // Готовая хеш-таблица вне замеров
+            const HashIndex dictionary = BuildIndex(dataset.pagination.wordPages, uniqueKeys, mode, HashIndexTag{}); // Готовая хеш-таблица вне замеров
             VerifySearchResults(array, dictionary, queries.mixedKeys, dataset.fileName, mode);
 
             for(int experimentIndex = 0; experimentIndex < 11; ++experimentIndex) {

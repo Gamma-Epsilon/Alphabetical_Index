@@ -380,8 +380,8 @@ void MainWindow::buildIndexes()
     try {
         if(ui->indexTypeComboBox->currentIndex() == 0) {
             indexes = CaseIndexes<ArrayIndex>{
-                BuildIndex(wordPages, CaseMode::Depend),
-                BuildIndex(wordPages, CaseMode::NotDepend)
+                BuildIndex(wordPages, CaseMode::Depend, ArrayIndexTag{}),
+                BuildIndex(wordPages, CaseMode::NotDepend, ArrayIndexTag{})
             };
         } else {
             if(!ui->bucketCountInput->hasAcceptableInput()) {
@@ -392,8 +392,8 @@ void MainWindow::buildIndexes()
             const auto locale = ui->bucketCountInput->validator()->locale();
             const int bucketCount = locale.toInt(ui->bucketCountInput->text());
             indexes = CaseIndexes<HashIndex>{
-                BuildIndex(wordPages, bucketCount, CaseMode::Depend),
-                BuildIndex(wordPages, bucketCount, CaseMode::NotDepend)
+                BuildIndex(wordPages, bucketCount, CaseMode::Depend, HashIndexTag{}),
+                BuildIndex(wordPages, bucketCount, CaseMode::NotDepend, HashIndexTag{})
             };
         }
     } catch(const std::bad_alloc&) {

@@ -1,9 +1,0 @@
-file_name,character_count,word_count,unique_keys,page_size,page_unit,structure,case_mode,bucket_count,operation,search_method,query_group,query_count,seed,measurement,time_ms,time_ns_per_query
-"10_3_sym.txt",1000,102,73,100,Words,"HashDictionary",Depend,73,Build,"","",0,42,1,0.15770000000000001,
-"10_3_sym.txt",1000,102,73,100,Words,"HashDictionary",Depend,73,Search,"Hash","existedKeys",5000,42,1,1.0228999999999999,204.57999999999998
-"10_3_sym.txt",1000,102,73,100,Words,"HashDictionary",Depend,73,Search,"Hash","missedKeys",5000,42,1,0.43640000000000001,87.280000000000001
-"10_3_sym.txt",1000,102,73,100,Words,"HashDictionary",Depend,73,Search,"Hash","mixedKeys",10000,42,1,1.2690999999999999,126.91
-"10_3_sym.txt",1000,102,65,100,Words,"HashDictionary",NotDepend,65,Build,"","",0,42,1,0.30730000000000002,
-"10_3_sym.txt",1000,102,65,100,Words,"HashDictionary",NotDepend,65,Search,"Hash","existedKeys",5000,42,1,0.91930000000000001,183.86000000000001
-"10_3_sym.txt",1000,102,65,100,Words,"HashDictionary",NotDepend,65,Search,"Hash","missedKeys",5000,42,1,0.51470000000000005,102.94000000000001
-"10_3_sym.txt",1000,102,65,100,Words,"HashDictionary",NotDepend,65,Search,"Hash","mixedKeys",10000,42,1,1.4621999999999999,146.22

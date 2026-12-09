@@ -244,8 +244,8 @@ int main() {
             ClearInputBuffer();
 
             if(indexChoice == 1) {
-                ArrayIndex notDepend = BuildIndex(result.wordPages, CaseMode::NotDepend);
-                ArrayIndex depend    = BuildIndex(result.wordPages, CaseMode::Depend);
+                ArrayIndex notDepend = BuildIndex(result.wordPages, CaseMode::NotDepend, ArrayIndexTag{});
+                ArrayIndex depend    = BuildIndex(result.wordPages, CaseMode::Depend, ArrayIndexTag{});
 
                 RunIndexMenu(notDepend, depend);
             } else {
@@ -259,8 +259,8 @@ int main() {
 
                 ClearInputBuffer();
 
-                HashIndex notDepend = BuildIndex(result.wordPages, bucketCount, CaseMode::NotDepend);
-                HashIndex depend    = BuildIndex(result.wordPages, bucketCount, CaseMode::Depend);
+                HashIndex notDepend = BuildIndex(result.wordPages, bucketCount, CaseMode::NotDepend, HashIndexTag{});
+                HashIndex depend    = BuildIndex(result.wordPages, bucketCount, CaseMode::Depend, HashIndexTag{});
 
                 RunIndexMenu(notDepend, depend);
             }
