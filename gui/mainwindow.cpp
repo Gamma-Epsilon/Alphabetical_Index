@@ -26,11 +26,9 @@
 #include <QUrl>
 #include <QVariant>
 
-#include <algorithm>
 #include <limits>
 #include <new>
 #include <sstream>
-#include <vector>
 
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
@@ -416,41 +414,43 @@ void MainWindow::updateActionAvailability()
 void MainWindow::showIndex()
 {
     struct Row {
-        QString word;
-        const DynamicArray<int>* pages;
+        QString word; // Слово для отображения в таблице
+        const DynamicArray<int>* pages = nullptr; // Невладеющий указатель на страницы исходного указателя
+        const QCollator* collator = nullptr; // Общее правило сравнения строк
+
+        bool operator<(const Row& other) const {
+            const int order = collator->compare(word, other.word); // Сравнение без учёта регистра
+            return order == 0 ? word < other.word : order < 0;
+        }
+
+        bool operator==(const Row& other) const {
+            return word == other.word;
+        }
     };
 
-    const bool caseSensitive = ui->caseSensitiveCheckBox->isChecked();
-    std::vector<Row> rows;
-    if(const auto* arrayIndexes = std::get_if<CaseIndexes<ArrayIndex>>(&indexes)) {
-        const auto& index = caseSensitive ? arrayIndexes->depend : arrayIndexes->notDepend;
-        rows.reserve(index.GetLength());
+    QCollator collator; // Правило алфавитного сравнения для всех строк
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    const bool caseSensitive = ui->caseSensitiveCheckBox->isChecked(); // Выбранный режим регистра
+    SortedArray<Row> rows; // Строки автоматически упорядочиваются при добавлении
+    if(const CaseIndexes<ArrayIndex>* arrayIndexes = std::get_if<CaseIndexes<ArrayIndex>>(&indexes)) {
+        const ArrayIndex& index = caseSensitive ? arrayIndexes->depend : arrayIndexes->notDepend; // Исходный указатель на массиве
         for(int i = 0; i < index.GetLength(); ++i) {
-            const auto& entry = index[i];
-            rows.push_back({QString::fromStdString(entry.key), &entry.value});
+            const KeyValue<std::string, DynamicArray<int>>& entry = index[i]; // Текущая запись указателя
+            rows.Add({QString::fromStdString(entry.key), &entry.value, &collator});
         }
-    } else if(const auto* hashIndexes = std::get_if<CaseIndexes<HashIndex>>(&indexes)) {
-        const auto& index = caseSensitive ? hashIndexes->depend : hashIndexes->notDepend;
-        rows.reserve(index.GetCount());
-        auto iterator = index.GetIterator();
+    } else if(const CaseIndexes<HashIndex>* hashIndexes = std::get_if<CaseIndexes<HashIndex>>(&indexes)) {
+        const HashIndex& index = caseSensitive ? hashIndexes->depend : hashIndexes->notDepend; // Исходная хеш-таблица
+        UniquePtr<Iterator<KeyValue<std::string, DynamicArray<int>>>> iterator = index.GetIterator(); // Обход записей хеш-таблицы
         while(iterator->HasNext()) {
-            const auto& entry = iterator->Next();
-            rows.push_back({QString::fromStdString(entry.key), &entry.value});
+            const KeyValue<std::string, DynamicArray<int>>& entry = iterator->Next(); // Текущая запись указателя
+            rows.Add({QString::fromStdString(entry.key), &entry.value, &collator});
         }
     } else {
         statusBar()->showMessage(QStringLiteral("Сначала постройте указатели."), 4000);
         return;
     }
 
-    QCollator collator;
-    collator.setCaseSensitivity(Qt::CaseInsensitive);
-    // Ставит варианты одного слова рядом и упорядочивает их по написанию
-    std::sort(rows.begin(), rows.end(), [&collator](const Row& left, const Row& right) {
-        const int order = collator.compare(left.word, right.word);
-        return order == 0 ? left.word < right.word : order < 0;
-    });
-
-    const int rowCount = static_cast<int>(rows.size());
+    const int rowCount = rows.GetLength(); // Число отображаемых слов
     ui->indexTable->setRowCount(rowCount);
     for(int i = 0; i < rowCount; ++i) {
         ui->indexTable->setItem(i, 0, new QTableWidgetItem(rows[i].word));

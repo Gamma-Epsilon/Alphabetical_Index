@@ -612,19 +612,9 @@ HashDictionary</string>
              </layout>
             </item>
             <item>
-             <widget class="QLabel" name="benchmarkSettingsHelp">
-              <property name="text">
-               <string>Существующие и отсутствующие запросы: по указанному числу. Смешанная группа содержит вдвое больше запросов. Все методы используют одинаковые запросы и параметры.</string>
-              </property>
-              <property name="wordWrap">
-               <bool>true</bool>
-              </property>
-             </widget>
-            </item>
-            <item>
              <widget class="QLabel" name="benchmarkSettingsStatus">
               <property name="text">
-               <string>Выберите параметры и сохраните их перед запуском</string>
+               <string/>
               </property>
               <property name="wordWrap">
                <bool>true</bool>
