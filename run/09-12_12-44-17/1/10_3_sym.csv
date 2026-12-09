@@ -1,0 +1,15 @@
+file_name,character_count,word_count,unique_keys,page_size,page_unit,structure,case_mode,bucket_count,operation,search_method,query_group,query_count,seed,measurement,time_ms,time_ns_per_query
+"10_3_sym.txt",1000,102,73,100,Words,"SortedArray",Depend,0,Build,"","",0,42,1,0.20469999999999999,
+"10_3_sym.txt",1000,102,73,100,Words,"SortedArray",Depend,0,Search,"Half","existedKeys",5000,42,1,0.75029999999999997,150.06
+"10_3_sym.txt",1000,102,73,100,Words,"SortedArray",Depend,0,Search,"Half","missedKeys",5000,42,1,0.68230000000000002,136.46000000000001
+"10_3_sym.txt",1000,102,73,100,Words,"SortedArray",Depend,0,Search,"Half","mixedKeys",10000,42,1,1.3160000000000001,131.59999999999999
+"10_3_sym.txt",1000,102,73,100,Words,"SortedArray",Depend,0,Search,"Golden","existedKeys",5000,42,1,0.78269999999999995,156.53999999999999
+"10_3_sym.txt",1000,102,73,100,Words,"SortedArray",Depend,0,Search,"Golden","missedKeys",5000,42,1,0.65429999999999999,130.86000000000001
+"10_3_sym.txt",1000,102,73,100,Words,"SortedArray",Depend,0,Search,"Golden","mixedKeys",10000,42,1,1.3633999999999999,136.34
+"10_3_sym.txt",1000,102,65,100,Words,"SortedArray",NotDepend,0,Build,"","",0,42,1,0.36670000000000003,
+"10_3_sym.txt",1000,102,65,100,Words,"SortedArray",NotDepend,0,Search,"Half","existedKeys",5000,42,1,0.71389999999999998,142.78
+"10_3_sym.txt",1000,102,65,100,Words,"SortedArray",NotDepend,0,Search,"Half","missedKeys",5000,42,1,0.61439999999999995,122.88
+"10_3_sym.txt",1000,102,65,100,Words,"SortedArray",NotDepend,0,Search,"Half","mixedKeys",10000,42,1,1.4356,143.56
+"10_3_sym.txt",1000,102,65,100,Words,"SortedArray",NotDepend,0,Search,"Golden","existedKeys",5000,42,1,0.76300000000000001,152.59999999999999
+"10_3_sym.txt",1000,102,65,100,Words,"SortedArray",NotDepend,0,Search,"Golden","missedKeys",5000,42,1,0.73899999999999999,147.80000000000001
+"10_3_sym.txt",1000,102,65,100,Words,"SortedArray",NotDepend,0,Search,"Golden","mixedKeys",10000,42,1,1.4970000000000001,149.69999999999999

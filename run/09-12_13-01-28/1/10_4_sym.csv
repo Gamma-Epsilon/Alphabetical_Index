@@ -1,0 +1,15 @@
+file_name,character_count,word_count,unique_keys,page_size,page_unit,structure,case_mode,bucket_count,operation,search_method,query_group,query_count,seed,measurement,time_ms,time_ns_per_query
+"10_4_sym.txt",10000,1014,416,100,Words,"SortedArray",Depend,0,Build,"","",0,42,1,3.0310000000000001,
+"10_4_sym.txt",10000,1014,416,100,Words,"SortedArray",Depend,0,Search,"Half","existedKeys",5000,42,1,1.0755999999999999,215.12
+"10_4_sym.txt",10000,1014,416,100,Words,"SortedArray",Depend,0,Search,"Half","missedKeys",5000,42,1,0.74560000000000004,149.12
+"10_4_sym.txt",10000,1014,416,100,Words,"SortedArray",Depend,0,Search,"Half","mixedKeys",10000,42,1,1.853,185.30000000000001
+"10_4_sym.txt",10000,1014,416,100,Words,"SortedArray",Depend,0,Search,"Golden","existedKeys",5000,42,1,1.0527,210.53999999999999
+"10_4_sym.txt",10000,1014,416,100,Words,"SortedArray",Depend,0,Search,"Golden","missedKeys",5000,42,1,0.84640000000000004,169.28
+"10_4_sym.txt",10000,1014,416,100,Words,"SortedArray",Depend,0,Search,"Golden","mixedKeys",10000,42,1,1.9444999999999999,194.44999999999999
+"10_4_sym.txt",10000,1014,257,100,Words,"SortedArray",NotDepend,0,Build,"","",0,42,1,3.5880000000000001,
+"10_4_sym.txt",10000,1014,257,100,Words,"SortedArray",NotDepend,0,Search,"Half","existedKeys",5000,42,1,0.95089999999999997,190.18000000000001
+"10_4_sym.txt",10000,1014,257,100,Words,"SortedArray",NotDepend,0,Search,"Half","missedKeys",5000,42,1,0.79100000000000004,158.19999999999999
+"10_4_sym.txt",10000,1014,257,100,Words,"SortedArray",NotDepend,0,Search,"Half","mixedKeys",10000,42,1,1.7826,178.25999999999999
+"10_4_sym.txt",10000,1014,257,100,Words,"SortedArray",NotDepend,0,Search,"Golden","existedKeys",5000,42,1,1.0075000000000001,201.50000000000003
+"10_4_sym.txt",10000,1014,257,100,Words,"SortedArray",NotDepend,0,Search,"Golden","missedKeys",5000,42,1,0.97370000000000001,194.74000000000001
+"10_4_sym.txt",10000,1014,257,100,Words,"SortedArray",NotDepend,0,Search,"Golden","mixedKeys",10000,42,1,1.9803999999999999,198.03999999999999

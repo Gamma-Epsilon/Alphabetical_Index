@@ -31,6 +31,7 @@
 #include <sstream>
 
 #include "mainwindow.h"
+#include "benchmarkchart.h"
 #include "ui_mainwindow.h"
 
 /* Форматирует номера страниц для таблицы и результата поиска */
@@ -102,7 +103,7 @@ void MainWindow::closeEvent(QCloseEvent* event)
     QMainWindow::closeEvent(event);
 }
 
-/* Настраивает параметры, навигацию и таблицу бенчмарков */
+/* Настраивает параметры, навигацию, таблицу и график бенчмарков */
 void MainWindow::setupBenchmarkUi()
 {
     QDir projectDirectory(QCoreApplication::applicationDirPath()); // Папка проекта при запуске из каталога сборки
@@ -158,6 +159,17 @@ void MainWindow::setupBenchmarkUi()
         QStringLiteral("Размер страницы"), QStringLiteral("Корзин"), QStringLiteral("Seed")
     });
     ui->benchmarkResultsTable->horizontalHeader()->setDefaultSectionSize(130);
+
+    benchmarkChart = new BenchmarkChart(ui->benchmarkGraphTab);
+    ui->benchmarkChartLayout->addWidget(benchmarkChart, 1);
+    // Меняет вид графика с сохранением результатов и выбранных фильтров
+    connect(ui->benchmarkChartView, &QComboBox::currentIndexChanged, this, [this](int index) {
+        benchmarkChart->setView(index == 1 ? BenchmarkChart::View::GroupedBars : BenchmarkChart::View::Line);
+    });
+    connect(ui->benchmarkChartOperation, &QComboBox::currentIndexChanged, this, &MainWindow::showBenchmarkChart);
+    connect(ui->benchmarkChartCaseMode, &QComboBox::currentIndexChanged, this, &MainWindow::showBenchmarkChart);
+    connect(ui->benchmarkChartQueryGroup, &QComboBox::currentIndexChanged, this, &MainWindow::showBenchmarkChart);
+    showBenchmarkChart();
 }
 
 /* Проверяет введённые параметры и передаёт их модулю бенчмарков */
@@ -217,7 +229,7 @@ void MainWindow::showBenchmarkSection(BenchmarkSeries series)
         ui->benchmarkExperimentTitle->setText(QStringLiteral("Эксперименты HashDictionary"));
         ui->benchmarkExperimentDescription->setText(QStringLiteral("Построение и поиск по трём группам запросов. Число корзин равно числу уникальных ключей. Оба режима регистра: 8 экспериментов на текст."));
     } else {
-        ui->benchmarkExperimentTitle->setText(QStringLiteral("Основная серия"));
+        ui->benchmarkExperimentTitle->setText(QStringLiteral("Обе структуры сразу"));
         ui->benchmarkExperimentDescription->setText(QStringLiteral("SortedArray и HashDictionary в обоих режимах регистра: 22 эксперимента на текст, 132 для всех шести текстов."));
     }
     showBenchmarkResults();
@@ -266,10 +278,11 @@ void MainWindow::startBenchmarks()
         showBenchmarkResults();
     });
     connect(benchmarkThread, &QThread::finished, benchmarkThread, &QObject::deleteLater);
+    showBenchmarkChart();
     benchmarkThread->start();
 }
 
-/* Заполняет таблицу сохранёнными результатами открытого раздела */
+/* Показывает таблицу и график сохранённых результатов открытого раздела */
 void MainWindow::showBenchmarkResults()
 {
     const int section = static_cast<int>(activeBenchmarkSeries); // Индекс открытого раздела
@@ -310,6 +323,24 @@ void MainWindow::showBenchmarkResults()
     for(int i = 0; i < results.messages.GetLength(); ++i) messages.append(QString::fromStdString(results.messages[i]));
     ui->benchmarkNotes->setPlainText(messages.join('\n'));
     ui->benchmarkNotes->setVisible(!messages.isEmpty());
+    showBenchmarkChart();
+}
+
+/* Обновляет график по сохранённым замерам и переключателям открытого раздела */
+void MainWindow::showBenchmarkChart()
+{
+    const bool search = ui->benchmarkChartOperation->currentIndex() == 1;
+    ui->benchmarkChartQueryGroup->setVisible(search);
+    if(benchmarkThread != nullptr) {
+        benchmarkChart->showEmptyMessage(QStringLiteral("Выполняются замеры…"));
+        return;
+    }
+
+    const CaseMode mode = ui->benchmarkChartCaseMode->currentIndex() == 0 ? CaseMode::Depend : CaseMode::NotDepend;
+    const int group = ui->benchmarkChartQueryGroup->currentIndex();
+    const char* queryGroup = group == 1 ? "missedKeys" : (group == 2 ? "mixedKeys" : "existedKeys");
+    const int section = static_cast<int>(activeBenchmarkSeries);
+    benchmarkChart->setResults(savedBenchmarkResults[section], search, mode, queryGroup);
 }
 
 /* Разбивает введённый текст по выбранным настройкам, сохраняет и показывает страницы */

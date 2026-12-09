@@ -8,6 +8,7 @@
 #include "AlphabeticalIndex.hpp"
 #include "Benchmarks.hpp"
 
+class BenchmarkChart;
 class QCloseEvent;
 class QThread;
 
@@ -52,6 +53,7 @@ private:
     void showBenchmarkSection(BenchmarkSeries series);
     void startBenchmarks();
     void showBenchmarkResults();
+    void showBenchmarkChart();
 
     Ui::MainWindow *ui;
     PaginationResult paginationResult;
@@ -60,6 +62,7 @@ private:
     BenchmarkSeries activeBenchmarkSeries = BenchmarkSeries::All; // Открытый раздел экспериментов
     BenchmarkRunResults savedBenchmarkResults[3]; // Отдельные результаты трёх разделов
     QString benchmarkMessages[3]; // Состояние последнего запуска каждого раздела
+    BenchmarkChart* benchmarkChart = nullptr; // График результатов открытого раздела
     QThread* benchmarkThread = nullptr; // Рабочий поток текущего запуска
     std::string benchmarkError; // Ошибка рабочего потока для отображения после завершения
 };

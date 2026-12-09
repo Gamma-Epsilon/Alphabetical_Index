@@ -75,8 +75,8 @@ HashDictionary</string>
          <item>
           <widget class="QPushButton" name="benchmarkAllButton">
            <property name="text">
-            <string>Основная
-серия</string>
+            <string>Обе структуры
+сразу</string>
            </property>
           </widget>
          </item>
@@ -635,7 +635,7 @@ HashDictionary</string>
             <item>
              <widget class="QLabel" name="benchmarkExperimentTitle">
               <property name="text">
-               <string>Основная серия</string>
+               <string>Обе структуры сразу</string>
               </property>
               <property name="font">
                <font>
@@ -717,13 +717,111 @@ HashDictionary</string>
              </layout>
             </item>
             <item>
-             <widget class="QTableWidget" name="benchmarkResultsTable">
-              <property name="editTriggers">
-               <set>QAbstractItemView::NoEditTriggers</set>
-              </property>
-              <property name="selectionBehavior">
-               <enum>QAbstractItemView::SelectRows</enum>
-              </property>
+             <widget class="QTabWidget" name="benchmarkResultTabs">
+              <widget class="QWidget" name="benchmarkTableTab">
+               <attribute name="title">
+                <string>Таблица</string>
+               </attribute>
+               <layout class="QVBoxLayout" name="benchmarkTableLayout">
+                <item>
+                 <widget class="QTableWidget" name="benchmarkResultsTable">
+                  <property name="editTriggers">
+                   <set>QAbstractItemView::NoEditTriggers</set>
+                  </property>
+                  <property name="selectionBehavior">
+                   <enum>QAbstractItemView::SelectRows</enum>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
+              </widget>
+              <widget class="QWidget" name="benchmarkGraphTab">
+               <attribute name="title">
+                <string>Графики</string>
+               </attribute>
+               <layout class="QVBoxLayout" name="benchmarkChartLayout">
+                <item>
+                 <layout class="QHBoxLayout" name="benchmarkChartFilters">
+                  <item>
+                   <widget class="QComboBox" name="benchmarkChartView">
+                    <property name="accessibleName">
+                     <string>Вид графика</string>
+                    </property>
+                    <item>
+                     <property name="text">
+                      <string>Линейный график</string>
+                     </property>
+                    </item>
+                    <item>
+                     <property name="text">
+                      <string>Столбчатая диаграмма</string>
+                     </property>
+                    </item>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QComboBox" name="benchmarkChartOperation">
+                    <property name="accessibleName">
+                     <string>Операция</string>
+                    </property>
+                    <item>
+                     <property name="text">
+                      <string>Построение</string>
+                     </property>
+                    </item>
+                    <item>
+                     <property name="text">
+                      <string>Поиск</string>
+                     </property>
+                    </item>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QComboBox" name="benchmarkChartCaseMode">
+                    <property name="accessibleName">
+                     <string>Режим регистра</string>
+                    </property>
+                    <property name="currentIndex">
+                     <number>1</number>
+                    </property>
+                    <item>
+                     <property name="text">
+                      <string>С учётом регистра</string>
+                     </property>
+                    </item>
+                    <item>
+                     <property name="text">
+                      <string>Без учёта</string>
+                     </property>
+                    </item>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QComboBox" name="benchmarkChartQueryGroup">
+                    <property name="accessibleName">
+                     <string>Группа запросов</string>
+                    </property>
+                    <item>
+                     <property name="text">
+                      <string>Существующие</string>
+                     </property>
+                    </item>
+                    <item>
+                     <property name="text">
+                      <string>Отсутствующие</string>
+                     </property>
+                    </item>
+                    <item>
+                     <property name="text">
+                      <string>Смешанные</string>
+                     </property>
+                    </item>
+                   </widget>
+                  </item>
+                 </layout>
+                </item>
+               </layout>
+              </widget>
              </widget>
             </item>
             <item>
