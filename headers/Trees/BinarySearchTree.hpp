@@ -6,9 +6,16 @@
 #include "../BaseSequences/ISequence.hpp"
 
 
+/* Предварительное объявление */
+template <class T>
+class TreeIterator;
+
+
 template <class T> 
 class BinarySearchTree : public IBinaryTree<T> {
 private: 
+    friend class TreeIterator<T>; // Для возможности вопспользоваться Node
+
     /* Узел дерева */
     struct Node {
         T item; 
