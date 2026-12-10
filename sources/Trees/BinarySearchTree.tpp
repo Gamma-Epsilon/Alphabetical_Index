@@ -23,7 +23,7 @@ BinarySearchTree<T>::BinarySearchTree(const T& item) : root(new Node(item)), cou
 
 template <class T> 
 BinarySearchTree<T>::BinarySearchTree(const ISequence<T>& items) {
-    UniquePtr<Iterator<T>> iterator = item.GetIterator(); 
+    UniquePtr<Iterator<T>> iterator = items.GetIterator(); 
 
     while(iterator->HasNext()) {
         Insert(iterator->Next());
@@ -76,8 +76,8 @@ const T* BinarySearchTree<T>::Find(const T& item) const {
 
     while(node != nullptr) {
         if(item < node->item) {
-            node = node.left.get();
-        } else if(item > node->item) {
+            node = node->left.get();
+        } else if(node->item < item) {
             node = node->right.get(); 
         } else {
             return &node->item;
@@ -105,6 +105,50 @@ bool BinarySearchTree<T>::Remove(const T& item) {
 
 
 /* Операции с поддеревом (для рекурсии) */
+template <class T> 
+bool BinarySearchTree<T>::InsertNode(UniquePtr<Node>& node, const T& item) {
+    if(!node) {
+        node.reset(new Node(item));
+        return true;
+    }
 
+    if(item < node->item) return InsertNode(node->left, item);
+    if(node->item < item) return InsertNode(node->right, item);
+    return false;
+}
+
+template <class T> 
+bool BinarySearchTree<T>::RemoveNode(UniquePtr<Node>& node, const T& item) {
+    if(!node)             return false; 
+    if(item < node->item) return RemoveNode(node->left, item);
+    if(node->item < item) return RemoveNode(node->right, item);
+
+    UniquePtr<Node> removed = std::move(node);
+
+    if(!removed->left) {
+        node = std::move(removed->right);
+    } else if(!removed->right) {
+        node = std::move(removed->left);
+    } else {
+        UniquePtr<Node> successor = ExtractMin(removed->right);
+
+        successor->left  = std::move(removed->left);
+        successor->right = std::move(removed->right);
+
+        node = std::move(successor);
+    }
+
+    return true;
+}
+
+template <class T> 
+UniquePtr<typename BinarySearchTree<T>::Node> BinarySearchTree<T>::ExtractMin(UniquePtr<Node>& node) {
+    if(node->left) return ExtractMin(node->left);
+
+    UniquePtr<Node> minimum = std::move(node); 
+    node = std::move(minimum->right);  // Переносим все правые узлы. Левых нет, так как нашли самое минимальное
+
+    return minimum;
+}
 
 #endif /* BINARY_SEARCH_TREE_TPP */

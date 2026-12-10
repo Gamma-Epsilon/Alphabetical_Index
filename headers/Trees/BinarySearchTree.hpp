@@ -25,9 +25,10 @@ private:
     UniquePtr<Node> root; 
     int count = 0; 
 
+    /* Вспомогательные рекурсивные операции */
     bool InsertNode(UniquePtr<Node>& node, const T& item);    // "Продолжить вставку с конкретной ветки"
     bool RemoveNode(UniquePtr<Node>& node, const T& item);    // И находит узел, и получает доступ к указателю, который нужно изменить
-    static UniquePtr<Node> ExtractMin(UniquePtr<Node>& node);
+    UniquePtr<Node> ExtractMin(UniquePtr<Node>& node);        // Извлечение минимального узла
 
 public: 
 
