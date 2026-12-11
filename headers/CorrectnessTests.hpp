@@ -18,10 +18,11 @@
 #include "ComplexSequences/SortedList.hpp"
 
 #include "Dictionary/HashDictionary.hpp"
+#include "Dictionary/BSTDictionary.hpp"
 
 #include "AlphabeticalIndex.hpp"
 
-#include "../headers/Trees/BinarySearchTree.hpp"
+#include "Trees/BinarySearchTree.hpp"
 
 
 /* Базовые структуры  */
@@ -49,6 +50,9 @@ void SortedListTest();
 
 /* Hash-словарь */
 void HashDictionaryTest();
+
+/* BST-словарь */
+void BSTDictionaryTest();
 
 /* Алфавитный указатель */
 void AlphabeticalIndexTest();

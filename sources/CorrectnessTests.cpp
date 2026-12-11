@@ -8,7 +8,8 @@
 
 static const int totalWidth = 30;
 
-using Dict         = HashDictionary<std::string, int>;
+using HashDict     = HashDictionary<std::string, int>;
+using BSTDict      = BSTDictionary<std::string, int>;
 using Entry        = KeyValue<std::string, DynamicArray<int>>;
 using DictIterator = UniquePtr<Iterator<KeyValue<std::string, int>>>;
 
@@ -377,7 +378,7 @@ void ListIteratorTest() {
 void HashIteratorTest() {
 
     /* Пустая хеш-таблица */
-    Dict empty(5); 
+    HashDict empty(5); 
     DictIterator iteratorEmpty = empty.GetIterator();
 
     assert(!iteratorEmpty->HasNext());
@@ -393,7 +394,7 @@ void HashIteratorTest() {
     assert(emptyException);
 
     /* Один элемент */
-    Dict one(5); 
+    HashDict one(5); 
     one.Add("planet", 42);
 
     DictIterator oneIterator = one.GetIterator();
@@ -405,7 +406,7 @@ void HashIteratorTest() {
     assert(!oneIterator->HasNext());
 
     /* Несколько элементов в одной корзине */
-    Dict collisions(1); 
+    HashDict collisions(1); 
 
     collisions.Add("planet", 10);
     collisions.Add("science", 20);
@@ -436,7 +437,7 @@ void HashIteratorTest() {
     assert(exceptionEnd);
 
     /* Несколько корзин вместе с пустыми */
-    Dict many(7); 
+    HashDict many(7); 
 
     const std::string keys[5] = {"planet", "science", "algorithm", "cosmos", "star"};
     for(int i = 0; i < 5; i++) many.Add(keys[i], (i + 1) * 10);
@@ -766,7 +767,7 @@ void SortedListTest() {
 /* Hash-словарь */
 void HashDictionaryTest() {
 
-    Dict dictionary(1); // bucket = 1 для проверки коллизии 
+    HashDict dictionary(1); // bucket = 1 для проверки коллизии 
 
     /* Пустой словарь */
     assert(dictionary.GetCount() == 0);
@@ -776,7 +777,7 @@ void HashDictionaryTest() {
     bool invalidIndex = false; 
 
     try {
-        Dict invalid(0);
+        HashDict invalid(0);
     } catch(const IndexOutOfRange&) {
         invalidIndex = true;
     }
@@ -807,7 +808,7 @@ void HashDictionaryTest() {
     assert(dictionary.GetCount() == 3);
 
     /* Константная перегрузка Get() */
-    const Dict& constDictionary = dictionary; 
+    const HashDict& constDictionary = dictionary; 
 
     assert(constDictionary.Get("science") == 20);
 
@@ -840,7 +841,7 @@ void HashDictionaryTest() {
     assert(missing);
 
     /* Копирование */
-    Dict copied(dictionary);
+    HashDict copied(dictionary);
 
     assert(copied.GetCount() == 2 && dictionary.GetCount() == 2);
     
@@ -849,11 +850,94 @@ void HashDictionaryTest() {
     assert(copied.Get("planet") == 111 && dictionary.Get("planet") == 42);
 
     /* Перемещение */
-    Dict moved(std::move(dictionary));
+    HashDict moved(std::move(dictionary));
 
     assert(moved.GetCount() ==  2 && dictionary.GetCount() == 0);
 
     std::cout << std::left << std::setw(totalWidth - 4) << "HashDictionaryTest:" << "[OK]" << std::endl;
+}
+
+
+/* BST-словарь */
+void BSTDictionaryTest() {
+
+    BSTDict dictionary;
+
+    /* Пустой словарь */
+    assert(dictionary.GetCount() == 0);
+    assert(!dictionary.ContainsKey("GTA VI"));
+
+    /* Добавление элементов */
+    dictionary.Add("planet", 10);
+    dictionary.Add("science", 20);
+    dictionary.Add("algorithm", 30);
+
+    assert(dictionary.GetCount() == 3);
+
+    assert(dictionary.ContainsKey("planet"));
+    assert(dictionary.ContainsKey("science"));
+    assert(dictionary.ContainsKey("algorithm"));
+    assert(!dictionary.ContainsKey("GTA VI"));
+
+    /* Получение значений */
+    assert(dictionary.Get("planet") == 10);
+    assert(dictionary.Get("science") == 20);
+    assert(dictionary.Get("algorithm") == 30);
+
+    /* Изменение через Get() */
+    dictionary.Get("planet") = 42;
+
+    assert(dictionary.Get("planet") == 42);
+    assert(dictionary.GetCount() == 3);
+
+    /* Константная перегрузка Get() */
+    const BSTDict& constDictionary = dictionary; 
+
+    assert(constDictionary.Get("science") == 20);
+
+    /* Повторное добавление ключа */
+    bool duplicateKey = false; 
+
+    try {
+        dictionary.Add("planet", 67);
+    } catch(const KeyAlreadyExists&) {
+        duplicateKey = true;
+    }
+
+    assert(duplicateKey);
+
+    /* Удаление элемента */
+    dictionary.Remove("science");
+
+    assert(dictionary.GetCount() == 2);
+    assert(!dictionary.ContainsKey("science"));
+
+    /* Получение отсутствующего ключа */
+    bool missing = false; 
+
+    try {
+        dictionary.Get("science");
+    } catch(const KeyDoesNotExist&) {
+        missing = true;
+    }
+
+    assert(missing);
+
+    /* Копирование */
+    BSTDict copied(dictionary);
+
+    assert(copied.GetCount() == 2 && dictionary.GetCount() == 2);
+    
+    copied.Get("planet") = 111; 
+
+    assert(copied.Get("planet") == 111 && dictionary.Get("planet") == 42);
+
+    /* Перемещение */
+    BSTDict moved(std::move(dictionary));
+
+    assert(moved.GetCount() ==  2 && dictionary.GetCount() == 0);
+
+    std::cout << std::left << std::setw(totalWidth - 4) << "BSTDictionaryTest:" << "[OK]" << std::endl;
 }
 
 
@@ -1235,6 +1319,7 @@ int RunAllCorrectnessTests() {
     SortedListTest();
 
     HashDictionaryTest();
+    BSTDictionaryTest();
 
     AlphabeticalIndexTest();
     ArrayIndexTest();

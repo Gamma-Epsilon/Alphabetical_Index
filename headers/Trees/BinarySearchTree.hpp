@@ -37,6 +37,8 @@ private:
     bool RemoveNode(UniquePtr<Node>& node, const T& item);    // И находит узел, и получает доступ к указателю, который нужно изменить
     UniquePtr<Node> ExtractMin(UniquePtr<Node>& node);        // Извлечение минимального узла
 
+    Node* FindNode(const T& item) const; // Для изменяющегося дерева (в Dictionary)
+
 public: 
 
     /* Конструктор */
@@ -57,6 +59,7 @@ public:
     bool Remove(const T& item) override;
 
     const T* Find(const T& item) const override;
+    T* Find(const T& item);
 
     int GetCount() const override;
 

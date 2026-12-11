@@ -71,21 +71,34 @@ int BinarySearchTree<T>::GetCount() const {
     return count;
 }
 
-template <class T> 
-const T* BinarySearchTree<T>::Find(const T& item) const {
-    const Node* node = root.get(); 
+template <class T>
+typename BinarySearchTree<T>::Node* BinarySearchTree<T>::FindNode(const T& item) const {
+    Node* node = root.get();
 
     while(node != nullptr) {
         if(item < node->item) {
             node = node->left.get();
         } else if(node->item < item) {
-            node = node->right.get(); 
+            node = node->right.get();
         } else {
-            return &node->item;
+            return node;
         }
     }
 
     return nullptr;
+}
+
+/* Изменяемая и неизменяемая версии */
+template <class T>
+T* BinarySearchTree<T>::Find(const T& item) {
+    Node* node = FindNode(item);
+    return node == nullptr ? nullptr : &node->item;
+}
+
+template <class T>
+const T* BinarySearchTree<T>::Find(const T& item) const {
+    const Node* node = FindNode(item);
+    return node == nullptr ? nullptr : &node->item;
 }
 
 template <class T>

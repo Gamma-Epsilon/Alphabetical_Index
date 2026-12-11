@@ -19,14 +19,14 @@ private:
 
 public: 
     /* Создание объекта */
-    explicit HashDictionary(const int bucketCount);
+    HashDictionary(const int bucketCount);
      
     /* Копирование */
-    HashDictionary(const HashDictionary<K, V>& other) = default;
+    HashDictionary(const HashDictionary<K, V>& other)                  = default;
     HashDictionary<K, V>& operator=(const HashDictionary<K, V>& other) = default; 
 
     /* Перемещение */
-    HashDictionary(HashDictionary<K, V>&& other) noexcept;
+    HashDictionary(HashDictionary<K, V>&& other)                  noexcept;
     HashDictionary<K, V>& operator=(HashDictionary<K, V>&& other) noexcept; 
 
     /* Удаление объекта */
