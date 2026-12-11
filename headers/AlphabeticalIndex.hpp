@@ -8,6 +8,7 @@
 #include "BaseSequences/ISequence.hpp"
 #include "ComplexSequences/SortedArray.hpp"
 #include "ComplexSequences/SortedList.hpp"
+#include "Dictionary/BSTDictionary.hpp"
 #include "Dictionary/HashDictionary.hpp"
 #include "KeyValue.hpp"
 #include "Exceptions.hpp"
@@ -15,6 +16,7 @@
 using ArrayIndex = SortedArray<KeyValue<std::string, DynamicArray<int>>>;
 using ListIndex  = SortedList<KeyValue<std::string, DynamicArray<int>>>;
 using HashIndex  = HashDictionary<std::string, DynamicArray<int>>;
+using BSTIndex   = BSTDictionary<std::string, DynamicArray<int>>;
 
 
 struct ArrayIndexTag {};
@@ -69,9 +71,9 @@ ArrayIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>&
 HashIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
                      int bucketCount, CaseMode mode, HashIndexTag);
 
-/* Заглушка построителя указателя на основе BST */
-void BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
-                CaseMode mode, BSTIndexTag);
+/* Создание указателя на основе BST-словаря */
+BSTIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
+                    CaseMode mode, BSTIndexTag);
 
 /* Создание указателя на основе отсортированного списка */
 ListIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,

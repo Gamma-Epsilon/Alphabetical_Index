@@ -123,6 +123,7 @@ void MainWindow::setupBenchmarkUi()
     ui->benchmarkArrayButton->setCheckable(true);
     ui->benchmarkHashButton->setCheckable(true);
     ui->benchmarkListButton->setCheckable(true);
+    ui->benchmarkBSTButton->setCheckable(true);
     ui->benchmarkAllButton->setCheckable(true);
     ui->benchmarkSettingsButton->setChecked(true);
     connect(ui->benchmarkSettingsButton, &QPushButton::clicked, this, [this]() {
@@ -131,11 +132,13 @@ void MainWindow::setupBenchmarkUi()
         ui->benchmarkArrayButton->setChecked(false);
         ui->benchmarkHashButton->setChecked(false);
         ui->benchmarkListButton->setChecked(false);
+        ui->benchmarkBSTButton->setChecked(false);
         ui->benchmarkAllButton->setChecked(false);
     });
     connect(ui->benchmarkArrayButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::SortedArray); });
     connect(ui->benchmarkHashButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::HashDictionary); });
     connect(ui->benchmarkListButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::SortedList); });
+    connect(ui->benchmarkBSTButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::BSTDictionary); });
     connect(ui->benchmarkAllButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::All); });
     connect(ui->saveBenchmarkSettingsButton, &QPushButton::clicked, this, [this]() { applyBenchmarkSettings(); });
     connect(ui->runBenchmarkButton, &QPushButton::clicked, this, &MainWindow::startBenchmarks);
@@ -224,6 +227,7 @@ void MainWindow::showBenchmarkSection(BenchmarkSeries series)
     ui->benchmarkArrayButton->setChecked(series == BenchmarkSeries::SortedArray);
     ui->benchmarkHashButton->setChecked(series == BenchmarkSeries::HashDictionary);
     ui->benchmarkListButton->setChecked(series == BenchmarkSeries::SortedList);
+    ui->benchmarkBSTButton->setChecked(series == BenchmarkSeries::BSTDictionary);
     ui->benchmarkAllButton->setChecked(series == BenchmarkSeries::All);
     ui->benchmarkSections->setCurrentWidget(ui->benchmarkExperimentPage);
     if(series == BenchmarkSeries::SortedArray) {
@@ -235,9 +239,12 @@ void MainWindow::showBenchmarkSection(BenchmarkSeries series)
     } else if(series == BenchmarkSeries::SortedList) {
         ui->benchmarkExperimentTitle->setText(QStringLiteral("Эксперименты SortedList"));
         ui->benchmarkExperimentDescription->setText(QStringLiteral("Построение и линейный поиск по трём группам запросов. Оба режима регистра: 8 экспериментов на текст."));
+    } else if(series == BenchmarkSeries::BSTDictionary) {
+        ui->benchmarkExperimentTitle->setText(QStringLiteral("Эксперименты BSTDictionary"));
+        ui->benchmarkExperimentDescription->setText(QStringLiteral("Построение и поиск в BST по трём группам запросов. Оба режима регистра: 8 экспериментов на текст."));
     } else {
         ui->benchmarkExperimentTitle->setText(QStringLiteral("Все структуры сразу"));
-        ui->benchmarkExperimentDescription->setText(QStringLiteral("SortedArray, HashDictionary и SortedList в обоих режимах регистра: 30 экспериментов на текст, 180 для всех шести текстов."));
+        ui->benchmarkExperimentDescription->setText(QStringLiteral("SortedArray, HashDictionary, SortedList и BSTDictionary в обоих режимах регистра: 38 экспериментов на текст, 228 для всех шести текстов."));
     }
     showBenchmarkResults();
 }
@@ -396,6 +403,11 @@ void MainWindow::buildIndexes()
                 BuildIndex(wordPages, CaseMode::Depend, ListIndexTag{}),
                 BuildIndex(wordPages, CaseMode::NotDepend, ListIndexTag{})
             };
+        } else if(indexType == 3) {
+            indexes = CaseIndexes<BSTIndex>{
+                BuildIndex(wordPages, CaseMode::Depend, BSTIndexTag{}),
+                BuildIndex(wordPages, CaseMode::NotDepend, BSTIndexTag{})
+            };
         } else {
             if(!ui->bucketCountInput->hasAcceptableInput()) {
                 statusBar()->showMessage(QStringLiteral("Введите положительное целое число корзин."), 4000);
@@ -495,6 +507,8 @@ void MainWindow::showIndex()
         appendIteratorRows(caseSensitive ? hashIndexes->depend : hashIndexes->notDepend);
     } else if(const CaseIndexes<ListIndex>* listIndexes = std::get_if<CaseIndexes<ListIndex>>(&indexes)) {
         appendIteratorRows(caseSensitive ? listIndexes->depend : listIndexes->notDepend);
+    } else if(const CaseIndexes<BSTIndex>* bstIndexes = std::get_if<CaseIndexes<BSTIndex>>(&indexes)) {
+        appendIteratorRows(caseSensitive ? bstIndexes->depend : bstIndexes->notDepend);
     } else {
         statusBar()->showMessage(QStringLiteral("Сначала постройте указатели."), 4000);
         return;
@@ -549,6 +563,9 @@ void MainWindow::findWord()
         if(index.ContainsKey(key)) pages = &index.Get(key);
     } else if(const auto* listIndexes = std::get_if<CaseIndexes<ListIndex>>(&indexes)) {
         pages = findSorted(caseSensitive ? listIndexes->depend : listIndexes->notDepend);
+    } else if(const auto* bstIndexes = std::get_if<CaseIndexes<BSTIndex>>(&indexes)) {
+        const auto& index = caseSensitive ? bstIndexes->depend : bstIndexes->notDepend;
+        if(index.ContainsKey(key)) pages = &index.Get(key);
     }
 
     if(pages == nullptr) {

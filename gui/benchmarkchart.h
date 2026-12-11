@@ -45,13 +45,15 @@ public:
                 {"Half", QStringLiteral("Деление пополам"), QColor(37, 99, 215), Qt::SolidLine},
                 {"Golden", QStringLiteral("Золотое сечение"), QColor(158, 74, 175), Qt::DashLine},
                 {"Hash", QStringLiteral("Поиск в хеш-таблице"), QColor(0, 130, 105), Qt::DotLine},
-                {"Linear", QStringLiteral("Линейный поиск в списке"), QColor(185, 83, 24), Qt::DashDotLine}
+                {"Linear", QStringLiteral("Линейный поиск в списке"), QColor(185, 83, 24), Qt::DashDotLine},
+                {"BST", QStringLiteral("Поиск в BST"), QColor(178, 49, 71), Qt::DashDotDotLine}
             };
         } else {
             series = {
                 {"SortedArray", QStringLiteral("Отсортированный массив"), QColor(37, 99, 215), Qt::SolidLine},
                 {"HashDictionary", QStringLiteral("Хеш-таблица"), QColor(0, 130, 105), Qt::DashLine},
-                {"SortedList", QStringLiteral("Отсортированный список"), QColor(185, 83, 24), Qt::DashDotLine}
+                {"SortedList", QStringLiteral("Отсортированный список"), QColor(185, 83, 24), Qt::DashDotLine},
+                {"BSTDictionary", QStringLiteral("Словарь на BST"), QColor(178, 49, 71), Qt::DashDotDotLine}
             };
         }
 

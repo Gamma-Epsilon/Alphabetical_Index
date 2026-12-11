@@ -32,7 +32,7 @@
         <property name="visible">
          <bool>false</bool>
         </property>
-        <layout class="QHBoxLayout" name="benchmarkNavigationLayout" stretch="1,1,1,1,1">
+        <layout class="QHBoxLayout" name="benchmarkNavigationLayout" stretch="1,1,1,1,1,1">
          <property name="spacing">
           <number>12</number>
          </property>
@@ -77,6 +77,14 @@ HashDictionary</string>
            <property name="text">
             <string>Эксперименты
 SortedList</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="benchmarkBSTButton">
+           <property name="text">
+            <string>Эксперименты
+BSTDictionary</string>
            </property>
           </widget>
          </item>
@@ -306,6 +314,11 @@ SortedList</string>
              <item>
               <property name="text">
                <string>Хеш-таблица</string>
+              </property>
+             </item>
+             <item>
+              <property name="text">
+               <string>Словарь на BST</string>
               </property>
              </item>
             </widget>

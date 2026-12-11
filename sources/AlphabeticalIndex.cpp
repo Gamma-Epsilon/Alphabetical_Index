@@ -2,7 +2,6 @@
 #define ALPHABETICAL_INDEX_CPP
 
 #include <sstream> // Для обработки слов
-#include <stdexcept>
 
 #include "../headers/AlphabeticalIndex.hpp"
 
@@ -260,10 +259,10 @@ ListIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& 
 }
 
 
-/* Создание указателя на основе хеш-таблицы */
-HashIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
-                     int bucketCount, CaseMode mode, HashIndexTag) {
-    HashIndex dictionary(bucketCount); 
+/* Собирает страницы нормализованных слов в словарном указателе */
+template <class Dictionary>
+static void FillDictionaryIndex(Dictionary& dictionary,
+                                const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages, CaseMode mode) {
     auto iterator = wordPages.GetIterator();
 
     while(iterator->HasNext()) {
@@ -286,13 +285,22 @@ HashIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& 
             if(pageNumbers.GetLast() != pageNumber) pageNumbers.Append(pageNumber);
         }
     }
+}
 
+/* Создание указателя на основе хеш-таблицы */
+HashIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
+                     int bucketCount, CaseMode mode, HashIndexTag) {
+    HashIndex dictionary(bucketCount);
+    FillDictionaryIndex(dictionary, wordPages, mode);
     return dictionary;
 }
 
-/* Сообщает, что построитель указателя на основе дерева ещё не реализован */
-void BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>&, CaseMode, BSTIndexTag) {
-    throw std::logic_error("BuildIndex - Tree index is not implemented");
+/* Создание указателя на основе BST-словаря */
+BSTIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
+                    CaseMode mode, BSTIndexTag) {
+    BSTIndex dictionary;
+    FillDictionaryIndex(dictionary, wordPages, mode);
+    return dictionary;
 }
 
 #endif /* ALPHABETICAL_INDEX_CPP */

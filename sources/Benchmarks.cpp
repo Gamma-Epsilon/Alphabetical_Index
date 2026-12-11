@@ -93,7 +93,7 @@ SearchQueries MakeSearchQueries(const ArrayIndex& array, int queriesPerGroup, un
 /* Проверяет совпадение результатов поиска в подготовленных указателях */
 void VerifySearchResults(const ArrayIndex& array, const HashIndex& dictionary,
                          const DynamicArray<std::string>& queries,
-                         const std::string& fileName, CaseMode mode, const ListIndex* list) {
+                         const std::string& fileName, CaseMode mode, const ListIndex* list, const BSTIndex* bst) {
 
     for(int i = 0; i < queries.GetLength(); ++i) {
 
@@ -104,13 +104,14 @@ void VerifySearchResults(const ArrayIndex& array, const HashIndex& dictionary,
         const int goldenPosition = array.Index(entry, SearchMode::Golden); // Результат золотого сечения
         const bool hashFound = dictionary.ContainsKey(key); // Наличие ключа в хеш-таблице
         const int listPosition = list ? list->Index(entry) : halfPosition;
+        const bool bstFound = bst ? bst->ContainsKey(key) : halfPosition >= 0;
 
         const std::string context = "Benchmarks::VerifySearchResults - File: " + fileName
             + "; case mode: " + (mode == CaseMode::Depend ? "Depend" : "NotDepend")
             + "; key: " + key; // Данные для сообщения о первом расхождении
 
         if((halfPosition >= 0) != (goldenPosition >= 0) || (halfPosition >= 0) != hashFound
-           || (halfPosition >= 0) != (listPosition >= 0)) {
+           || (halfPosition >= 0) != (listPosition >= 0) || (halfPosition >= 0) != bstFound) {
             throw SearchResultsMismatch(context + "; key presence differs between search methods");
         }
 
@@ -121,29 +122,34 @@ void VerifySearchResults(const ArrayIndex& array, const HashIndex& dictionary,
         const DynamicArray<int>& goldenPages = array[goldenPosition].value;   // Страницы, найденные методом Golden
         const DynamicArray<int>& hashPages   = dictionary.Get(key);           // Страницы из хеш-таблицы
         const DynamicArray<int>& listPages   = list ? (*list)[listPosition].value : halfPages;
+        const DynamicArray<int>& bstPages    = bst ? bst->Get(key) : halfPages;
 
         if(halfPages.GetLength() != goldenPages.GetLength() || halfPages.GetLength() != hashPages.GetLength()
-           || halfPages.GetLength() != listPages.GetLength()) {
+           || halfPages.GetLength() != listPages.GetLength() || halfPages.GetLength() != bstPages.GetLength()) {
             throw SearchResultsMismatch(context + "; page counts differ between search methods");
         }
 
         for(int j = 0; j < halfPages.GetLength(); ++j) {
-            if(halfPages[j] != goldenPages[j] || halfPages[j] != hashPages[j] || halfPages[j] != listPages[j]) {
+            if(halfPages[j] != goldenPages[j] || halfPages[j] != hashPages[j]
+               || halfPages[j] != listPages[j] || halfPages[j] != bstPages[j]) {
                 throw SearchResultsMismatch(context + "; page numbers differ between search methods");
             }
         }
     }
 }
 
+/* Замеряет построение указателя, выбранного тегом */
+template <class Tag>
+static double MeasureTaggedBuild(const WordPages& wordPages, CaseMode mode, Tag tag) {
+    const auto start = std::chrono::steady_clock::now();
+    const auto index = BuildIndex(wordPages, mode, tag);
+    const auto end = std::chrono::steady_clock::now();
+    return std::chrono::duration<double, std::milli>(end - start).count();
+}
+
 /* Измеряет время одного построения указателя на отсортированном массиве */
 double MeasureBuild(const WordPages& wordPages, CaseMode mode) {
-
-    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now(); // Начало замера
-    const ArrayIndex array = BuildIndex(wordPages, mode, ArrayIndexTag{}); // Новый указатель для одного замера
-    const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();   // Конец замера
-
-    return std::chrono::duration<double, std::milli>(end - start).count();
-
+    return MeasureTaggedBuild(wordPages, mode, ArrayIndexTag{});
 }
 
 /* Измеряет время одного построения указателя на хеш-таблице */
@@ -159,11 +165,12 @@ double MeasureBuild(const WordPages& wordPages, int bucketCount, CaseMode mode) 
 
 /* Измеряет время одного построения указателя на отсортированном списке */
 double MeasureBuild(const WordPages& wordPages, CaseMode mode, ListIndexTag tag) {
-    const auto start = std::chrono::steady_clock::now();
-    const ListIndex list = BuildIndex(wordPages, mode, tag);
-    const auto end = std::chrono::steady_clock::now();
+    return MeasureTaggedBuild(wordPages, mode, tag);
+}
 
-    return std::chrono::duration<double, std::milli>(end - start).count();
+/* Измеряет время одного построения указателя на BST-словаре */
+double MeasureBuild(const WordPages& wordPages, CaseMode mode, BSTIndexTag tag) {
+    return MeasureTaggedBuild(wordPages, mode, tag);
 }
 
 /* Замеряет поиск в отсортированном указателе по заранее подготовленным ключам */
@@ -203,8 +210,9 @@ double MeasureSearch(const ListIndex& list, const DynamicArray<std::string>& que
     });
 }
 
-/* Измеряет время поиска всех запросов в готовом указателе на хеш-таблице */
-double MeasureSearch(const HashIndex& dictionary, const DynamicArray<std::string>& queries) {
+/* Замеряет поиск всех запросов в готовом словарном указателе */
+template <class Dictionary>
+static double MeasureDictionarySearch(const Dictionary& dictionary, const DynamicArray<std::string>& queries) {
     
     volatile int foundPageCount = 0; // Результат поиска, volatile не позволяет оптимизатору удалить неиспользуемые вычисления
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now(); // Начало замера
@@ -216,6 +224,16 @@ double MeasureSearch(const HashIndex& dictionary, const DynamicArray<std::string
 
     (void)foundPageCount;
     return std::chrono::duration<double, std::milli>(end - start).count();
+}
+
+/* Измеряет время поиска в готовом указателе на хеш-таблице */
+double MeasureSearch(const HashIndex& dictionary, const DynamicArray<std::string>& queries) {
+    return MeasureDictionarySearch(dictionary, queries);
+}
+
+/* Измеряет время поиска в готовом указателе на BST-словаре */
+double MeasureSearch(const BSTIndex& bst, const DynamicArray<std::string>& queries) {
+    return MeasureDictionarySearch(bst, queries);
 }
 
 /* Вычисляет среднее и медиану, не изменяя исходные времена */
@@ -331,7 +349,8 @@ void SaveBenchmarksCSV(const std::filesystem::path& runDirectory,
 /* Проверяет и сохраняет настройки следующего запуска */
 void SetBenchmarkSettings(const BenchmarkSettings& settings) {
     if(settings.series != BenchmarkSeries::All && settings.series != BenchmarkSeries::SortedArray
-       && settings.series != BenchmarkSeries::HashDictionary && settings.series != BenchmarkSeries::SortedList) {
+       && settings.series != BenchmarkSeries::HashDictionary && settings.series != BenchmarkSeries::SortedList
+       && settings.series != BenchmarkSeries::BSTDictionary) {
         throw InvalidArgument("Benchmarks::SetBenchmarkSettings - Unknown benchmark series");
     }
     if(settings.MeasurementCount < 1 || settings.queriesPerGroup < 1
@@ -379,10 +398,12 @@ void RunBenchmarks() {
         {BenchmarkSeries::SortedArray, "SortedArray"},
         {BenchmarkSeries::HashDictionary, "HashDictionary"},
         {BenchmarkSeries::SortedList, "SortedList"},
+        {BenchmarkSeries::BSTDictionary, "BSTDictionary"},
         {BenchmarkSeries::SortedArray, "SortedArray", "Half"},
         {BenchmarkSeries::SortedArray, "SortedArray", "Golden", SearchMode::Golden},
         {BenchmarkSeries::HashDictionary, "HashDictionary", "Hash"},
-        {BenchmarkSeries::SortedList, "SortedList", "Linear"}
+        {BenchmarkSeries::SortedList, "SortedList", "Linear"},
+        {BenchmarkSeries::BSTDictionary, "BSTDictionary", "BST"}
     };
     DynamicArray<std::string> files = settings.files;       // Выбранные тексты или основная серия
     if(files.GetLength() == 0) {
@@ -436,7 +457,12 @@ void RunBenchmarks() {
             if(settings.series == BenchmarkSeries::All || settings.series == BenchmarkSeries::SortedList) {
                 list.emplace(BuildIndex(dataset.pagination.wordPages, mode, ListIndexTag{}));
             }
-            VerifySearchResults(array, dictionary, queries.mixedKeys, dataset.fileName, mode, list ? &*list : nullptr);
+            std::optional<BSTIndex> bst;
+            if(settings.series == BenchmarkSeries::All || settings.series == BenchmarkSeries::BSTDictionary) {
+                bst.emplace(BuildIndex(dataset.pagination.wordPages, mode, BSTIndexTag{}));
+            }
+            VerifySearchResults(array, dictionary, queries.mixedKeys, dataset.fileName, mode,
+                                list ? &*list : nullptr, bst ? &*bst : nullptr);
 
             struct QueryGroup {
                 const char* name;
@@ -454,6 +480,7 @@ void RunBenchmarks() {
                 const bool isSearch = operation.searchMethod != nullptr;
                 const bool isHash = operation.series == BenchmarkSeries::HashDictionary;
                 const bool isList = operation.series == BenchmarkSeries::SortedList;
+                const bool isBST = operation.series == BenchmarkSeries::BSTDictionary;
                 const std::size_t groupCount = isSearch ? groups.size() : 1;
                 for(std::size_t groupIndex = 0; groupIndex < groupCount; ++groupIndex) {
                     const auto& group = groups[groupIndex];
@@ -480,10 +507,12 @@ void RunBenchmarks() {
                         if(isSearch) {
                             if(isHash) result.times[measurement] = MeasureSearch(dictionary, group.keys);
                             else if(isList) result.times[measurement] = MeasureSearch(*list, group.keys);
+                            else if(isBST) result.times[measurement] = MeasureSearch(*bst, group.keys);
                             else result.times[measurement] = MeasureSearch(array, group.keys, operation.searchMode);
                         } else {
                             if(isHash) result.times[measurement] = MeasureBuild(dataset.pagination.wordPages, uniqueKeys, mode);
                             else if(isList) result.times[measurement] = MeasureBuild(dataset.pagination.wordPages, mode, ListIndexTag{});
+                            else if(isBST) result.times[measurement] = MeasureBuild(dataset.pagination.wordPages, mode, BSTIndexTag{});
                             else result.times[measurement] = MeasureBuild(dataset.pagination.wordPages, mode);
                         }
                     }
