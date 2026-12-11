@@ -18,8 +18,7 @@
 #include "ComplexSequences/SortedList.hpp"
 
 #include "Dictionary/HashDictionary.hpp"
-#include "Dictionary/BSTDictionary.hpp"
-#include "Dictionary/AVLDictionary.hpp"
+#include "Dictionary/TreeDictionary.hpp"
 
 #include "AlphabeticalIndex.hpp"
 
@@ -57,7 +56,7 @@ void HashDictionaryTest();
 void BSTDictionaryTest();
 
 /* AVL-словарь */
-void AVLDictionaryTest(); // None
+void AVLDictionaryTest();
 
 /* Алфавитный указатель */
 void AlphabeticalIndexTest();
@@ -65,7 +64,7 @@ void ArrayIndexTest();
 void ListIndexTest();
 void HashIndexTest();
 void BSTIndexTest();
-void AVLIndexTest();   // None
+void AVLIndexTest();
 
 void NormalizeWordTest();
 

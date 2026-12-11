@@ -29,7 +29,7 @@ int AvlTree<T>::GetHeight(const Node* node) const {
 /* Пересчет высоты по высотам потомков */
 template <class T> 
 void AvlTree<T>::UpdateHeight(Node& node) {
-    node.height = 1 + std::max(GetHeight(node.left.get()), GetHeight(node.right.get()))
+    node.height = 1 + std::max(GetHeight(node.left.get()), GetHeight(node.right.get()));
 }
 
 /* Баланс-фактор */
@@ -49,7 +49,7 @@ void AvlTree<T>::RotateLeft(UniquePtr<Node>& node) {
     newRoot->left = std::move(node); 
     UpdateHeight(*newRoot);
 
-    node = std::move(newRoot)
+    node = std::move(newRoot);
 }
 
 /* Подъем левого потомка на место корня поддерева (правый поворот) */

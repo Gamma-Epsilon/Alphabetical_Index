@@ -9,7 +9,8 @@
 static const int totalWidth = 30;
 
 using HashDict     = HashDictionary<std::string, int>;
-using BSTDict      = BSTDictionary<std::string, int>;
+using BSTDict      = TreeDictionary<std::string, int, BinarySearchTree<KeyValue<std::string, int>>>;
+using AVLDict      = TreeDictionary<std::string, int, AvlTree<KeyValue<std::string, int>>>;
 using Entry        = KeyValue<std::string, DynamicArray<int>>;
 using DictIterator = UniquePtr<Iterator<KeyValue<std::string, int>>>;
 
@@ -941,6 +942,89 @@ void BSTDictionaryTest() {
 }
 
 
+/* AVL-словарь */
+void AVLDictionaryTest() {
+
+    AVLDict dictionary;
+
+    /* Пустой словарь */
+    assert(dictionary.GetCount() == 0);
+    assert(!dictionary.ContainsKey("GTA VI"));
+
+    /* Добавление элементов */
+    dictionary.Add("planet", 10);
+    dictionary.Add("science", 20);
+    dictionary.Add("algorithm", 30);
+
+    assert(dictionary.GetCount() == 3);
+
+    assert(dictionary.ContainsKey("planet"));
+    assert(dictionary.ContainsKey("science"));
+    assert(dictionary.ContainsKey("algorithm"));
+    assert(!dictionary.ContainsKey("GTA VI"));
+
+    /* Получение значений */
+    assert(dictionary.Get("planet") == 10);
+    assert(dictionary.Get("science") == 20);
+    assert(dictionary.Get("algorithm") == 30);
+
+    /* Изменение через Get() */
+    dictionary.Get("planet") = 42;
+
+    assert(dictionary.Get("planet") == 42);
+    assert(dictionary.GetCount() == 3);
+
+    /* Константная перегрузка Get() */
+    const AVLDict& constDictionary = dictionary; 
+
+    assert(constDictionary.Get("science") == 20);
+
+    /* Повторное добавление ключа */
+    bool duplicateKey = false; 
+
+    try {
+        dictionary.Add("planet", 67);
+    } catch(const KeyAlreadyExists&) {
+        duplicateKey = true;
+    }
+
+    assert(duplicateKey);
+
+    /* Удаление элемента */
+    dictionary.Remove("science");
+
+    assert(dictionary.GetCount() == 2);
+    assert(!dictionary.ContainsKey("science"));
+
+    /* Получение отсутствующего ключа */
+    bool missing = false; 
+
+    try {
+        dictionary.Get("science");
+    } catch(const KeyDoesNotExist&) {
+        missing = true;
+    }
+
+    assert(missing);
+
+    /* Копирование */
+    AVLDict copied(dictionary);
+
+    assert(copied.GetCount() == 2 && dictionary.GetCount() == 2);
+    
+    copied.Get("planet") = 111; 
+
+    assert(copied.Get("planet") == 111 && dictionary.Get("planet") == 42);
+
+    /* Перемещение */
+    AVLDict moved(std::move(dictionary));
+
+    assert(moved.GetCount() ==  2 && dictionary.GetCount() == 0);
+
+    std::cout << std::left << std::setw(totalWidth - 4) << "AVLDictionaryTest:" << "[OK]" << std::endl;
+}
+
+
 /* Алфавитный указатель */
 void AlphabeticalIndexTest() {
 
@@ -1369,6 +1453,85 @@ void BSTIndexTest() {
 }
 
 
+/* Указатель, построенный на основе AVL-словаря */
+void AVLIndexTest() {
+
+    /* Указатель на уже готовых страницах */
+    PaginationResult pages;
+    const int firstPage[]  = {1};
+    const int secondPage[] = {2};
+    const int thirdPage[]  = {3};
+
+    pages.wordPages.Append({"!!!Planet", {firstPage, 1}});
+    pages.wordPages.Append({"??SCIENCE", {firstPage, 1}});
+    pages.wordPages.Append({"planet", {firstPage, 1}}); // Повтор на той же странице
+    pages.wordPages.Append({"ALGorIthm", {secondPage, 1}});
+    pages.wordPages.Append({"PLAnet??!!", {secondPage, 1}});
+    pages.wordPages.Append({"algorithm", {secondPage, 1}});
+    pages.wordPages.Append({"science", {thirdPage, 1}});
+    pages.wordPages.Append({"PLANET", {thirdPage, 1}});
+
+    /* Указатель, не зависящий от регистра */
+    AVLIndex dictionaryNotDepend = BuildIndex(pages.wordPages, CaseMode::NotDepend, AVLIndexTag{});
+    
+    assert(dictionaryNotDepend.GetCount() == 3);  // 3 уникальных слова
+
+    assert(dictionaryNotDepend.ContainsKey("algorithm"));
+    assert(dictionaryNotDepend.ContainsKey("planet"));
+    assert(dictionaryNotDepend.ContainsKey("science"));
+
+    assert(dictionaryNotDepend.Get("algorithm")[0] == 2);
+    assert(dictionaryNotDepend.Get("planet")[0] == 1 && dictionaryNotDepend.Get("planet")[1] == 2 && dictionaryNotDepend.Get("planet")[2] == 3);
+    assert(dictionaryNotDepend.Get("science")[0] == 1 && dictionaryNotDepend.Get("science")[1] == 3);
+
+    /* Указатель, зависящий от регистра */
+    AVLIndex dictionaryDepend = BuildIndex(pages.wordPages, CaseMode::Depend, AVLIndexTag{});
+    
+    assert(dictionaryDepend.GetCount() == 8);  // 8 уникальных слов
+
+    assert(dictionaryDepend.ContainsKey("algorithm"));
+    assert(dictionaryDepend.ContainsKey("Planet"));
+    assert(dictionaryDepend.ContainsKey("SCIENCE"));
+    assert(dictionaryDepend.ContainsKey("planet"));
+    assert(dictionaryDepend.ContainsKey("science"));
+    assert(dictionaryDepend.ContainsKey("PLANET"));
+    assert(dictionaryDepend.ContainsKey("PLAnet"));
+    assert(dictionaryDepend.ContainsKey("ALGorIthm"));
+
+    assert(dictionaryDepend.Get("algorithm")[0] == 2);
+    assert(dictionaryDepend.Get("planet")[0] == 1 && dictionaryDepend.Get("PLANET")[0] == 3 && dictionaryDepend.Get("PLAnet")[0] == 2);
+    assert(dictionaryDepend.Get("science")[0] == 3 && dictionaryDepend.Get("SCIENCE")[0] == 1);
+
+    /* Пустой массив страниц */
+    PaginationResult empty; 
+
+    AVLIndex empty_index = BuildIndex(empty.wordPages, CaseMode::NotDepend, AVLIndexTag{});
+
+    assert(empty_index.GetCount() == 0);
+
+    /* Связный список записей с пропусками в номерах страниц */
+    LinkedList<Entry> someEmptyPages;
+    const int second[] = {2};
+    const int fourth[] = {4};
+
+    someEmptyPages.Append({"planet", {second, 1}});
+    someEmptyPages.Append({"planet", {fourth, 1}});
+    someEmptyPages.Append({"science", {fourth, 1}});
+
+    AVLIndex littleEmptyIndex = BuildIndex(someEmptyPages, CaseMode::NotDepend, AVLIndexTag{});
+
+    assert(littleEmptyIndex.GetCount() == 2);
+
+    assert(littleEmptyIndex.ContainsKey("planet"));
+    assert(littleEmptyIndex.ContainsKey("science"));
+
+    assert(littleEmptyIndex.Get("planet")[0] == 2 && littleEmptyIndex.Get("planet")[1] == 4);
+    assert(littleEmptyIndex.Get("science")[0] == 4);
+
+    std::cout << std::left << std::setw(totalWidth - 4) << "AVLIndexTest:" << "[OK]" << std::endl;
+}
+
+
 void NormalizeWordTest() {
 
     std::string str1 = NormalizeWord("Hello", CaseMode::NotDepend);
@@ -1493,12 +1656,14 @@ int RunAllCorrectnessTests() {
 
     HashDictionaryTest();
     BSTDictionaryTest();
+    AVLDictionaryTest();
 
     AlphabeticalIndexTest();
     ArrayIndexTest();
     ListIndexTest();
     HashIndexTest();
     BSTIndexTest();
+    AVLIndexTest();
     NormalizeWordTest();
 
     BSTTest();

@@ -211,7 +211,7 @@ std::string GetSymbol(const std::string& word, size_t& bytePosition) {
 }
 
 
-/* Собирает одинаковые ключи и их страницы в отсортированном указателе */
+/* Собирает ключи и их страницы в отсортированном указателе */
 template <class Index>
 static Index BuildSortedIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages, CaseMode mode) {
     Index sorted;
@@ -246,18 +246,6 @@ static Index BuildSortedIndex(const ISequence<KeyValue<std::string, DynamicArray
     return sorted;
 }
 
-/* Создание указателя на основе массива */
-ArrayIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
-                      CaseMode mode, ArrayIndexTag) {
-    return BuildSortedIndex<ArrayIndex>(wordPages, mode);
-}
-
-/* Создание указателя на основе отсортированного списка */
-ListIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
-                     CaseMode mode, ListIndexTag) {
-    return BuildSortedIndex<ListIndex>(wordPages, mode);
-}
-
 
 /* Собирает страницы нормализованных слов в словарном указателе */
 template <class Dictionary>
@@ -287,6 +275,19 @@ static void FillDictionaryIndex(Dictionary& dictionary,
     }
 }
 
+
+/* Создание указателя на основе массива */
+ArrayIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
+                      CaseMode mode, ArrayIndexTag) {
+    return BuildSortedIndex<ArrayIndex>(wordPages, mode);
+}
+
+/* Создание указателя на основе отсортированного списка */
+ListIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
+                     CaseMode mode, ListIndexTag) {
+    return BuildSortedIndex<ListIndex>(wordPages, mode);
+}
+
 /* Создание указателя на основе хеш-таблицы */
 HashIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
                      int bucketCount, CaseMode mode, HashIndexTag) {
@@ -299,6 +300,14 @@ HashIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& 
 BSTIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
                     CaseMode mode, BSTIndexTag) {
     BSTIndex dictionary;
+    FillDictionaryIndex(dictionary, wordPages, mode);
+    return dictionary;
+}
+
+/* Создание указателя на основе AVL-словаря */
+AVLIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
+                    CaseMode mode, AVLIndexTag) {
+    AVLIndex dictionary;
     FillDictionaryIndex(dictionary, wordPages, mode);
     return dictionary;
 }
