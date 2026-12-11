@@ -4,7 +4,7 @@
 #include "../Iterators/Iterator.hpp"
 #include "../Pointers/UniquePtr.hpp"
 
-enum struct TraversalOrder {
+enum class TraversalOrder {
     LeftRootRight, // ЛКП
     RootLeftRight, // КЛП
     LeftRightRoot, // ЛПК

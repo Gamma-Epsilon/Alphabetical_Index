@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "../../headers/Trees/BinarySearchTree.hpp"
+#include "../../headers/Iterators/TreeIterator.hpp"
 #include "../../headers/BaseSequences/DynamicArray.hpp"
 #include "../../headers/Exceptions.hpp"
 
@@ -149,6 +150,13 @@ UniquePtr<typename BinarySearchTree<T>::Node> BinarySearchTree<T>::ExtractMin(Un
     node = std::move(minimum->right);  // Переносим все правые узлы. Левых нет, так как нашли самое минимальное
 
     return minimum;
+}
+
+
+/* Итератор DFS */
+template <class T> 
+UniquePtr<Iterator<T>> BinarySearchTree<T>::GetIterator(TraversalOrder order) const {
+    return UniquePtr<Iterator<T>>(new TreeIterator<T>(*this, order));
 }
 
 #endif /* BINARY_SEARCH_TREE_TPP */

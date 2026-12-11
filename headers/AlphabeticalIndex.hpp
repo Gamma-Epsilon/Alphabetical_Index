@@ -15,9 +15,9 @@ using ArrayIndex = SortedArray<KeyValue<std::string, DynamicArray<int>>>;
 using HashIndex  = HashDictionary<std::string, DynamicArray<int>>;
 
 struct ArrayIndexTag {};
-struct HashIndexTag {};
-struct TreeIndexTag {};
-struct ListIndexTag {};
+struct HashIndexTag  {};
+struct TreeIndexTag  {};
+struct ListIndexTag  {};
 
 /* Для возможности разбиения по кол-ву символов или слов */
 enum class PageUnit {
