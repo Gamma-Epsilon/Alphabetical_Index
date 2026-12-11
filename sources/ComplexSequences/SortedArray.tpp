@@ -70,4 +70,10 @@ int SortedArray<T>::Index(const T& item, SearchMode mode) const {
     return -1; 
 }
 
+template <class T>
+int SortedArray<T>::Index(const T& item) const {
+    return Index(item, SearchMode::Half);
+}
+
+
 #endif /* SORTED_ARRAY_TPP */

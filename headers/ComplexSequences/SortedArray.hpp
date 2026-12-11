@@ -4,6 +4,11 @@
 #include "ISortedSequence.hpp"
 #include "../BaseSequences/DynamicArray.hpp"
 
+enum class SearchMode {
+    Half,
+    Golden
+};
+
 template <class T>
 class SortedArray : public ISortedSequence<T> {
 private:
@@ -34,7 +39,8 @@ public:
     /* Операции */
     int  GetLength() const  override;
 
-    int Index(const T& item, SearchMode mode) const override; 
+    int Index(const T& item) const override;         // Для общего интерфейса
+    int Index(const T& item, SearchMode mode) const; // Для бенчмарков  
 
     void Add(const T& item)    override;
 };

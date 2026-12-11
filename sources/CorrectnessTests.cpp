@@ -678,6 +678,91 @@ void SortedArrayTest() {
 }
 
 
+/* Отсортированный список */
+void SortedListTest() {
+    SortedList<int> sorted;
+
+    /* Добавление элементов */
+    sorted.Add(5); 
+    sorted.Add(2); 
+    sorted.Add(8);
+    sorted.Add(1);
+    sorted.Add(4);
+
+    assert(sorted[0] == 1 && sorted[1] == 2 && sorted[2] == 4 && sorted[3] == 5 && sorted[4] == 8);
+
+    /* Поиск элементов */
+    int indx1 = sorted.Index(1);
+    int indx2 = sorted.Index(4);
+    int indx3 = sorted.Index(8);
+
+    assert(indx1 == 0 && indx2 == 2 && indx3 == 4);
+
+    int indx4 = sorted.Index(7); 
+    
+    assert(indx4 == -1);
+
+    /* Копирование */
+    SortedList<int> copied(sorted);
+
+    copied.Add(0);
+
+    assert(copied[0] == 0 && sorted[0] == 1);
+
+    /* Перемещение */
+    SortedList<int> moved(std::move(sorted));
+
+    assert(sorted.GetLength() == 0 && moved.GetLength() == 5);
+
+    /* Последовательность из неотсортированного массива */
+    int arr[5] = {3, 2, 1};
+    DynamicArray<int> array(arr, 3);
+    SortedList<int> sorted_list(array);
+
+    assert(sorted_list[0] == 1 && sorted_list[1] == 2 && sorted_list[2] == 3);
+
+    /* Проверка с KeyValue */
+    SortedList<Entry> sortedWords;
+
+    Entry first; 
+    first.key = "science";
+    first.value.Append(1);
+    first.value.Append(3);
+
+    Entry second; 
+    second.key = "algorithm";
+    second.value.Append(1);
+    second.value.Append(67);
+
+    Entry third; 
+    third.key = "planet";
+    third.value.Append(1);
+    third.value.Append(42);
+
+    /* Добавление элементов */
+    sortedWords.Add(first); 
+    sortedWords.Add(second); 
+    sortedWords.Add(third);
+
+    assert(sortedWords[0].key == "algorithm" && sortedWords[1].key == "planet" && sortedWords[2].key == "science");
+    assert(sortedWords[0].value[0] == 1);
+
+    /* Поиск элементов */
+    Entry target1; 
+    Entry target2;
+    target1.key = "planet"; 
+    target2.key = "borik";
+
+    int indx5 = sortedWords.Index(target1);
+    int indx6 = sortedWords.Index(target2); 
+
+    assert(indx5 == 1);
+    assert(indx6 == -1);
+
+    std::cout << std::left << std::setw(totalWidth - 4) << "SortedListTest:" << "[OK]" << std::endl;
+}
+
+
 /* Hash-словарь */
 void HashDictionaryTest() {
 
@@ -1147,6 +1232,7 @@ int RunAllCorrectnessTests() {
     KeyValueTest();
 
     SortedArrayTest();
+    SortedListTest();
 
     HashDictionaryTest();
 

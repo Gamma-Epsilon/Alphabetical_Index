@@ -1,10 +1,6 @@
 #ifndef ISORTED_SEQUENCE_HPP
 #define ISORTED_SEQUENCE_HPP
 
-enum class SearchMode {
-    Half,
-    Golden
-};
 
 template <class T> 
 class ISortedSequence {
@@ -17,8 +13,8 @@ public:
     virtual T& operator[](int index) = 0;
 
     /* Операции */
-    virtual int GetLength() const = 0;
-    virtual int Index(const T& item, SearchMode mode) const = 0; 
+    virtual int GetLength()          const = 0;
+    virtual int Index(const T& item) const = 0; 
     
     virtual void Add(const T& item) = 0;
 };

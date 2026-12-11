@@ -15,6 +15,7 @@
 #include "KeyValue.hpp"
 
 #include "ComplexSequences/SortedArray.hpp"
+#include "ComplexSequences/SortedList.hpp"
 
 #include "Dictionary/HashDictionary.hpp"
 
@@ -42,6 +43,9 @@ void KeyValueTest();
 
 /* Отсортированный массив */
 void SortedArrayTest();
+
+/* Осортированный список */
+void SortedListTest();
 
 /* Hash-словарь */
 void HashDictionaryTest();
