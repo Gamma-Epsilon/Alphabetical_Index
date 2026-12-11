@@ -122,6 +122,7 @@ void MainWindow::setupBenchmarkUi()
     ui->benchmarkSettingsButton->setCheckable(true);
     ui->benchmarkArrayButton->setCheckable(true);
     ui->benchmarkHashButton->setCheckable(true);
+    ui->benchmarkListButton->setCheckable(true);
     ui->benchmarkAllButton->setCheckable(true);
     ui->benchmarkSettingsButton->setChecked(true);
     connect(ui->benchmarkSettingsButton, &QPushButton::clicked, this, [this]() {
@@ -129,10 +130,12 @@ void MainWindow::setupBenchmarkUi()
         ui->benchmarkSettingsButton->setChecked(true);
         ui->benchmarkArrayButton->setChecked(false);
         ui->benchmarkHashButton->setChecked(false);
+        ui->benchmarkListButton->setChecked(false);
         ui->benchmarkAllButton->setChecked(false);
     });
     connect(ui->benchmarkArrayButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::SortedArray); });
     connect(ui->benchmarkHashButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::HashDictionary); });
+    connect(ui->benchmarkListButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::SortedList); });
     connect(ui->benchmarkAllButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::All); });
     connect(ui->saveBenchmarkSettingsButton, &QPushButton::clicked, this, [this]() { applyBenchmarkSettings(); });
     connect(ui->runBenchmarkButton, &QPushButton::clicked, this, &MainWindow::startBenchmarks);
@@ -220,6 +223,7 @@ void MainWindow::showBenchmarkSection(BenchmarkSeries series)
     ui->benchmarkSettingsButton->setChecked(false);
     ui->benchmarkArrayButton->setChecked(series == BenchmarkSeries::SortedArray);
     ui->benchmarkHashButton->setChecked(series == BenchmarkSeries::HashDictionary);
+    ui->benchmarkListButton->setChecked(series == BenchmarkSeries::SortedList);
     ui->benchmarkAllButton->setChecked(series == BenchmarkSeries::All);
     ui->benchmarkSections->setCurrentWidget(ui->benchmarkExperimentPage);
     if(series == BenchmarkSeries::SortedArray) {
@@ -228,9 +232,12 @@ void MainWindow::showBenchmarkSection(BenchmarkSeries series)
     } else if(series == BenchmarkSeries::HashDictionary) {
         ui->benchmarkExperimentTitle->setText(QStringLiteral("Эксперименты HashDictionary"));
         ui->benchmarkExperimentDescription->setText(QStringLiteral("Построение и поиск по трём группам запросов. Число корзин равно числу уникальных ключей. Оба режима регистра: 8 экспериментов на текст."));
+    } else if(series == BenchmarkSeries::SortedList) {
+        ui->benchmarkExperimentTitle->setText(QStringLiteral("Эксперименты SortedList"));
+        ui->benchmarkExperimentDescription->setText(QStringLiteral("Построение и линейный поиск по трём группам запросов. Оба режима регистра: 8 экспериментов на текст."));
     } else {
-        ui->benchmarkExperimentTitle->setText(QStringLiteral("Обе структуры сразу"));
-        ui->benchmarkExperimentDescription->setText(QStringLiteral("SortedArray и HashDictionary в обоих режимах регистра: 22 эксперимента на текст, 132 для всех шести текстов."));
+        ui->benchmarkExperimentTitle->setText(QStringLiteral("Все структуры сразу"));
+        ui->benchmarkExperimentDescription->setText(QStringLiteral("SortedArray, HashDictionary и SortedList в обоих режимах регистра: 30 экспериментов на текст, 180 для всех шести текстов."));
     }
     showBenchmarkResults();
 }
@@ -377,11 +384,17 @@ void MainWindow::buildIndexes()
     }
 
     const auto& wordPages = paginationResult.wordPages;
+    const int indexType = ui->indexTypeComboBox->currentIndex();
     try {
-        if(ui->indexTypeComboBox->currentIndex() == 0) {
+        if(indexType == 0) {
             indexes = CaseIndexes<ArrayIndex>{
                 BuildIndex(wordPages, CaseMode::Depend, ArrayIndexTag{}),
                 BuildIndex(wordPages, CaseMode::NotDepend, ArrayIndexTag{})
+            };
+        } else if(indexType == 1) {
+            indexes = CaseIndexes<ListIndex>{
+                BuildIndex(wordPages, CaseMode::Depend, ListIndexTag{}),
+                BuildIndex(wordPages, CaseMode::NotDepend, ListIndexTag{})
             };
         } else {
             if(!ui->bucketCountInput->hasAcceptableInput()) {
@@ -408,7 +421,7 @@ void MainWindow::buildIndexes()
 /* Обновляет поле числа корзин и сбрасывает указатели при смене структуры */
 void MainWindow::onIndexTypeChanged()
 {
-    const bool hashSelected = ui->indexTypeComboBox->currentIndex() == 1;
+    const bool hashSelected = ui->indexTypeComboBox->currentIndex() == 2;
     ui->bucketCountLabel->setVisible(hashSelected);
     ui->bucketCountInput->setVisible(hashSelected);
     invalidateIndexes();
@@ -433,7 +446,8 @@ void MainWindow::updateActionAvailability()
     const bool hasText = !ui->inputText->toPlainText().trimmed().isEmpty();
     const bool hasPages = paginationResult.pages.GetLength() > 0;
     const bool hasIndexes = !std::holds_alternative<std::monostate>(indexes);
-    const bool canBuild = hasPages && (ui->indexTypeComboBox->currentIndex() == 0 || ui->bucketCountInput->hasAcceptableInput());
+    const bool hashSelected = ui->indexTypeComboBox->currentIndex() == 2;
+    const bool canBuild = hasPages && (!hashSelected || ui->bucketCountInput->hasAcceptableInput());
 
     ui->splitButton->setEnabled(hasText);
     ui->buildIndexesButton->setEnabled(canBuild);
@@ -463,6 +477,14 @@ void MainWindow::showIndex()
     collator.setCaseSensitivity(Qt::CaseInsensitive);
     const bool caseSensitive = ui->caseSensitiveCheckBox->isChecked(); // Выбранный режим регистра
     SortedArray<Row> rows; // Строки автоматически упорядочиваются при добавлении
+    // Собирает строки из указателя с последовательным обходом записей
+    const auto appendIteratorRows = [&](const auto& index) {
+        auto iterator = index.GetIterator();
+        while(iterator->HasNext()) {
+            const auto& entry = iterator->Next();
+            rows.Add({QString::fromStdString(entry.key), &entry.value, &collator});
+        }
+    };
     if(const CaseIndexes<ArrayIndex>* arrayIndexes = std::get_if<CaseIndexes<ArrayIndex>>(&indexes)) {
         const ArrayIndex& index = caseSensitive ? arrayIndexes->depend : arrayIndexes->notDepend; // Исходный указатель на массиве
         for(int i = 0; i < index.GetLength(); ++i) {
@@ -470,12 +492,9 @@ void MainWindow::showIndex()
             rows.Add({QString::fromStdString(entry.key), &entry.value, &collator});
         }
     } else if(const CaseIndexes<HashIndex>* hashIndexes = std::get_if<CaseIndexes<HashIndex>>(&indexes)) {
-        const HashIndex& index = caseSensitive ? hashIndexes->depend : hashIndexes->notDepend; // Исходная хеш-таблица
-        UniquePtr<Iterator<KeyValue<std::string, DynamicArray<int>>>> iterator = index.GetIterator(); // Обход записей хеш-таблицы
-        while(iterator->HasNext()) {
-            const KeyValue<std::string, DynamicArray<int>>& entry = iterator->Next(); // Текущая запись указателя
-            rows.Add({QString::fromStdString(entry.key), &entry.value, &collator});
-        }
+        appendIteratorRows(caseSensitive ? hashIndexes->depend : hashIndexes->notDepend);
+    } else if(const CaseIndexes<ListIndex>* listIndexes = std::get_if<CaseIndexes<ListIndex>>(&indexes)) {
+        appendIteratorRows(caseSensitive ? listIndexes->depend : listIndexes->notDepend);
     } else {
         statusBar()->showMessage(QStringLiteral("Сначала постройте указатели."), 4000);
         return;
@@ -515,15 +534,21 @@ void MainWindow::findWord()
         return;
     }
 
+    // Ищет ключ штатным поиском массива или списка и возвращает его страницы
+    const auto findSorted = [&](const auto& index) -> const DynamicArray<int>* {
+        const KeyValue<std::string, DynamicArray<int>> entry{key, {}};
+        const int position = index.Index(entry);
+        return position >= 0 ? &index[position].value : nullptr;
+    };
+
     const DynamicArray<int>* pages = nullptr;
     if(const auto* arrayIndexes = std::get_if<CaseIndexes<ArrayIndex>>(&indexes)) {
-        const auto& index = caseSensitive ? arrayIndexes->depend : arrayIndexes->notDepend;
-        const KeyValue<std::string, DynamicArray<int>> entry{key, {}};
-        const int position = index.Index(entry, SearchMode::Half);
-        if(position >= 0) pages = &index[position].value;
+        pages = findSorted(caseSensitive ? arrayIndexes->depend : arrayIndexes->notDepend);
     } else if(const auto* hashIndexes = std::get_if<CaseIndexes<HashIndex>>(&indexes)) {
         const auto& index = caseSensitive ? hashIndexes->depend : hashIndexes->notDepend;
         if(index.ContainsKey(key)) pages = &index.Get(key);
+    } else if(const auto* listIndexes = std::get_if<CaseIndexes<ListIndex>>(&indexes)) {
+        pages = findSorted(caseSensitive ? listIndexes->depend : listIndexes->notDepend);
     }
 
     if(pages == nullptr) {

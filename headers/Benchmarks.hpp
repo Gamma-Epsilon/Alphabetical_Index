@@ -27,10 +27,10 @@ struct SearchQueries {
 /* Создаёт три массива запросов для готового указателя */
 SearchQueries MakeSearchQueries(const ArrayIndex& array, int queriesPerGroup, unsigned int seed);
 
-/* Проверяет совпадение результатов Half, Golden и поиска в хеш-таблице */
+/* Проверяет совпадение результатов поиска в подготовленных указателях */
 void VerifySearchResults(const ArrayIndex& array, const HashIndex& dictionary,
                          const DynamicArray<std::string>& queries,
-                         const std::string& fileName, CaseMode mode);
+                         const std::string& fileName, CaseMode mode, const ListIndex* list = nullptr);
 
 /* Измеряет время одного построения указателя на отсортированном массиве */
 double MeasureBuild(const WordPages& wordPages, CaseMode mode);
@@ -38,11 +38,17 @@ double MeasureBuild(const WordPages& wordPages, CaseMode mode);
 /* Измеряет время одного построения указателя на хеш-таблице */
 double MeasureBuild(const WordPages& wordPages, int bucketCount, CaseMode mode);
 
+/* Измеряет время одного построения указателя на отсортированном списке */
+double MeasureBuild(const WordPages& wordPages, CaseMode mode, ListIndexTag);
+
 /* Измеряет время поиска всех запросов в готовом указателе на массиве */
 double MeasureSearch(const ArrayIndex& array, const DynamicArray<std::string>& queries, SearchMode mode);
 
 /* Измеряет время поиска всех запросов в готовом указателе на хеш-таблице */
 double MeasureSearch(const HashIndex& dictionary, const DynamicArray<std::string>& queries);
+
+/* Измеряет время линейного поиска в готовом указателе на списке */
+double MeasureSearch(const ListIndex& list, const DynamicArray<std::string>& queries);
 
 struct BenchmarkStatistics {
     double meanMilliseconds = 0;   // Среднее время в миллисекундах
@@ -76,7 +82,9 @@ void SaveBenchmarksCSV(const std::filesystem::path& runDirectory,
 enum class BenchmarkSeries {
     All,
     SortedArray,
-    HashDictionary
+    HashDictionary,
+    SortedList,
+    Count
 };
 
 struct BenchmarkSettings {

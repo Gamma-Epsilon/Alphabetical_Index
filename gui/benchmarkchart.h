@@ -44,18 +44,19 @@ public:
             series = {
                 {"Half", QStringLiteral("Деление пополам"), QColor(37, 99, 215), Qt::SolidLine},
                 {"Golden", QStringLiteral("Золотое сечение"), QColor(158, 74, 175), Qt::DashLine},
-                {"Hash", QStringLiteral("Поиск в хеш-таблице"), QColor(0, 130, 105), Qt::DotLine}
+                {"Hash", QStringLiteral("Поиск в хеш-таблице"), QColor(0, 130, 105), Qt::DotLine},
+                {"Linear", QStringLiteral("Линейный поиск в списке"), QColor(185, 83, 24), Qt::DashDotLine}
             };
         } else {
             series = {
                 {"SortedArray", QStringLiteral("Отсортированный массив"), QColor(37, 99, 215), Qt::SolidLine},
-                {"HashDictionary", QStringLiteral("Хеш-таблица"), QColor(0, 130, 105), Qt::DashLine}
+                {"HashDictionary", QStringLiteral("Хеш-таблица"), QColor(0, 130, 105), Qt::DashLine},
+                {"SortedList", QStringLiteral("Отсортированный список"), QColor(185, 83, 24), Qt::DashDotLine}
             };
         }
 
         samples.clear();
         visibleSeries.clear();
-        std::array<bool, 3> hasMeasurements{};
         for(int i = 0; i < results.experiments.GetLength(); ++i) {
             const auto& result = results.experiments[i];
             const auto& experiment = result.experiment;
@@ -75,17 +76,18 @@ public:
                 return entry.fileName == fileName;
             });
             if(sample == samples.end()) {
-                samples.push_back({fileName, experiment.characterCount, {}});
+                samples.push_back({fileName, experiment.characterCount, std::vector<std::optional<double>>(series.size())});
                 sample = samples.end() - 1;
             }
 
             const double median = result.statistics.medianMilliseconds;
             sample->times[index] = search ? median * 1'000'000.0 / experiment.queryCount : median;
-            hasMeasurements[index] = true;
         }
 
         for(std::size_t i = 0; i < series.size(); ++i) {
-            if(hasMeasurements[i]) visibleSeries.push_back(i);
+            if(std::any_of(samples.cbegin(), samples.cend(), [i](const Sample& sample) {
+                return sample.times[i].has_value();
+            })) visibleSeries.push_back(i);
         }
         std::sort(samples.begin(), samples.end(), [](const Sample& left, const Sample& right) {
             if(left.characterCount != right.characterCount) return left.characterCount < right.characterCount;
@@ -183,7 +185,7 @@ private:
     struct Sample {
         QString fileName;
         int characterCount;
-        std::array<std::optional<double>, 3> times;
+        std::vector<std::optional<double>> times;
     };
 
     /* Рисует линии по измерениям и размечает логарифмическую ось размеров текста */

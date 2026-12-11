@@ -32,7 +32,7 @@
         <property name="visible">
          <bool>false</bool>
         </property>
-        <layout class="QHBoxLayout" name="benchmarkNavigationLayout" stretch="1,1,1,1">
+        <layout class="QHBoxLayout" name="benchmarkNavigationLayout" stretch="1,1,1,1,1">
          <property name="spacing">
           <number>12</number>
          </property>
@@ -73,9 +73,17 @@ HashDictionary</string>
           </widget>
          </item>
          <item>
+          <widget class="QPushButton" name="benchmarkListButton">
+           <property name="text">
+            <string>Эксперименты
+SortedList</string>
+           </property>
+          </widget>
+         </item>
+         <item>
           <widget class="QPushButton" name="benchmarkAllButton">
            <property name="text">
-            <string>Обе структуры
+            <string>Все структуры
 сразу</string>
            </property>
           </widget>
@@ -288,6 +296,11 @@ HashDictionary</string>
              <item>
               <property name="text">
                <string>Отсортированный массив</string>
+              </property>
+             </item>
+             <item>
+              <property name="text">
+               <string>Отсортированный список</string>
               </property>
              </item>
              <item>
@@ -635,7 +648,7 @@ HashDictionary</string>
             <item>
              <widget class="QLabel" name="benchmarkExperimentTitle">
               <property name="text">
-               <string>Обе структуры сразу</string>
+               <string>Все структуры сразу</string>
               </property>
               <property name="font">
                <font>

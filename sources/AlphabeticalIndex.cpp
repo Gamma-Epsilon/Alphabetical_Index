@@ -212,10 +212,10 @@ std::string GetSymbol(const std::string& word, size_t& bytePosition) {
 }
 
 
-/* Создание указателя на основе массива */
-ArrayIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
-                      CaseMode mode, ArrayIndexTag) {
-    ArrayIndex array; 
+/* Собирает одинаковые ключи и их страницы в отсортированном указателе */
+template <class Index>
+static Index BuildSortedIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages, CaseMode mode) {
+    Index sorted;
     auto iterator = wordPages.GetIterator();
 
     while(iterator->HasNext()) {
@@ -225,17 +225,17 @@ ArrayIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>&
 
         if(word.key.empty()) continue;
 
-        int index = array.Index(word, SearchMode::Half);
+        int index = sorted.Index(word);
 
         // Слово встретилось впервые. Добавляем сразу все его страницы
         if(index == -1) {
             word.value = entry.value;
-            array.Add(word);
+            sorted.Add(word);
             continue;
         }
 
         // Слово уже есть. Дополняем список страниц в существующей записи
-        DynamicArray<int>& pageNumbers = array[index].value;
+        DynamicArray<int>& pageNumbers = sorted[index].value;
 
         for(int j = 0; j < entry.value.GetLength(); ++j) {
             int pageNumber = entry.value[j];
@@ -244,7 +244,19 @@ ArrayIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>&
         }
     }
 
-    return array;
+    return sorted;
+}
+
+/* Создание указателя на основе массива */
+ArrayIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
+                      CaseMode mode, ArrayIndexTag) {
+    return BuildSortedIndex<ArrayIndex>(wordPages, mode);
+}
+
+/* Создание указателя на основе отсортированного списка */
+ListIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& wordPages,
+                     CaseMode mode, ListIndexTag) {
+    return BuildSortedIndex<ListIndex>(wordPages, mode);
 }
 
 
@@ -279,14 +291,8 @@ HashIndex BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>& 
 }
 
 /* Сообщает, что построитель указателя на основе дерева ещё не реализован */
-void BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>&, CaseMode, TreeIndexTag) {
+void BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>&, CaseMode, BSTIndexTag) {
     throw std::logic_error("BuildIndex - Tree index is not implemented");
 }
-
-/* Сообщает, что построитель указателя на основе списка ещё не реализован */
-void BuildIndex(const ISequence<KeyValue<std::string, DynamicArray<int>>>&, CaseMode, ListIndexTag) {
-    throw std::logic_error("BuildIndex - List index is not implemented");
-}
-
 
 #endif /* ALPHABETICAL_INDEX_CPP */

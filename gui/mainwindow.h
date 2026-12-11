@@ -57,11 +57,11 @@ private:
 
     Ui::MainWindow *ui;
     PaginationResult paginationResult;
-    std::variant<std::monostate, CaseIndexes<ArrayIndex>, CaseIndexes<HashIndex>> indexes;
+    std::variant<std::monostate, CaseIndexes<ArrayIndex>, CaseIndexes<HashIndex>, CaseIndexes<ListIndex>> indexes;
     BenchmarkSettings guiBenchmarkSettings; // Общие параметры экспериментов из формы
     BenchmarkSeries activeBenchmarkSeries = BenchmarkSeries::All; // Открытый раздел экспериментов
-    BenchmarkRunResults savedBenchmarkResults[3]; // Отдельные результаты трёх разделов
-    QString benchmarkMessages[3]; // Состояние последнего запуска каждого раздела
+    BenchmarkRunResults savedBenchmarkResults[static_cast<int>(BenchmarkSeries::Count)]; // Отдельные результаты разделов
+    QString benchmarkMessages[static_cast<int>(BenchmarkSeries::Count)]; // Состояние последнего запуска каждого раздела
     BenchmarkChart* benchmarkChart = nullptr; // График результатов открытого раздела
     QThread* benchmarkThread = nullptr; // Рабочий поток текущего запуска
     std::string benchmarkError; // Ошибка рабочего потока для отображения после завершения
