@@ -20,6 +20,8 @@
 
 #include "AlphabeticalIndex.hpp"
 
+#include "../headers/Trees/BinarySearchTree.hpp"
+
 
 /* Базовые структуры  */
 void DynamicArrayTest(); 
@@ -29,10 +31,11 @@ void LinkedListTest();
 void UniquePtrTest(); 
 void SharedPtrTest(); 
 
-/* Итераторы на базовые структуры */
+/* Итераторы на структуры */
 void ArrayIteratorTest(); 
 void ListIteratorTest(); 
 void HashIteratorTest();
+void TreeIteratorTest();
 
 /* Структура ключ-значение */
 void KeyValueTest();
@@ -48,6 +51,9 @@ void AlphabeticalIndexTest();
 void ArrayIndexTest();
 void HashIndexTest();
 void NormalizeWordTest();
+
+/* Тесты деревьев */
+void BSTTest();
 
 /* Запуск всех тестов */
 int RunAllCorrectnessTests();

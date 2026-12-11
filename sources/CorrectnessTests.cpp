@@ -476,6 +476,62 @@ void HashIteratorTest() {
     std::cout << std::left << std::setw(totalWidth - 4) << "HashIteratorTest:" << "[OK]" << std::endl;    
 }
 
+void TreeIteratorTest() {
+    /* Обход пустого дерева */
+    BinarySearchTree<int> tree; 
+    UniquePtr<Iterator<int>> iterator = tree.GetIterator(TraversalOrder::LeftRootRight);
+
+    assert(!iterator->HasNext());
+
+    /* Обход дерева с одним узлом */
+    bool inserted = tree.Insert(5); 
+    assert(inserted); 
+
+    iterator = tree.GetIterator(TraversalOrder::LeftRightRoot);
+    assert(iterator->HasNext());
+    int root = iterator->Next();
+    assert(root == 5 && !iterator->HasNext());
+
+    /* Три порядка обхода одного дерева */
+    tree.Insert(3);
+    tree.Insert(7);
+    tree.Insert(4); // Правый потомок 3
+
+    TraversalOrder orders[3] = {
+        TraversalOrder::LeftRootRight,
+        TraversalOrder::RootLeftRight,
+        TraversalOrder::LeftRightRoot
+    };    
+
+    int expected[3][4] = {
+        {3, 4, 5, 7}, // ЛКП
+        {5, 3, 4, 7}, // КЛП
+        {4, 3, 7, 5}  // ЛПК
+    };
+
+    for(int i = 0; i < 3; i++) {
+        iterator = tree.GetIterator(orders[i]);
+
+        for(int value : expected[i]) {
+            assert(iterator->HasNext());
+            int item = iterator->Next(); 
+            assert(item == value);
+        }
+
+        assert(!iterator->HasNext());
+
+        bool exception = false; 
+        try {
+            iterator->Next();
+        } catch(const IteratorDoesNotHaveNext&) {
+            exception = true; 
+        }
+        assert(exception);
+    } // for
+
+    std::cout << std::left << std::setw(totalWidth - 4) << "TreeIteratorTest:" << "[OK]" << std::endl;
+}
+
 
 /* Структура ключ-значение */
 void KeyValueTest() {
@@ -1009,6 +1065,72 @@ void NormalizeWordTest() {
 }
 
 
+/* Тесты деревьев */
+void BSTTest() {
+    /* Пустое дерево и удаление единственного узла */
+    BinarySearchTree<int> empty;
+    assert(empty.GetCount() == 0);
+    assert(empty.Find(10) == nullptr);
+    bool removed = empty.Remove(10);
+    assert(!removed);
+
+    BinarySearchTree<int> single(10);
+    assert(single.GetCount() == 1);
+    removed = single.Remove(10);
+    assert(removed && single.GetCount() == 0);
+    assert(single.Find(10) == nullptr);
+
+    /* Построение из пос-ти с дубликатом */
+    int input[] = {10, 5, 20, 15, 17, 25, 30, 5};
+    DynamicArray<int> items(input, 8);
+    BinarySearchTree<int> tree(items);
+    assert(tree.GetCount() == 7);
+
+    const int* found = tree.Find(15);
+    assert(found != nullptr && *found == 15);
+    assert(tree.Find(99) == nullptr);
+
+    bool inserted = tree.Insert(5);
+    assert(!inserted && tree.GetCount() == 7);
+    removed = tree.Remove(99);
+    assert(!removed && tree.GetCount() == 7);
+
+    /* Копирование создает независимые деревья */
+    BinarySearchTree<int> copied(tree);
+    removed = copied.Remove(10);
+
+    assert(removed && copied.GetCount() == 6);
+    assert(copied.Find(10) == nullptr && tree.Find(10) != nullptr);
+    assert(tree.GetCount() == 7);
+
+    /* Перемещение переносит узлы и счётчик */
+    BinarySearchTree<int> moved(std::move(copied));
+    assert(moved.GetCount() == 6 && moved.Find(17) != nullptr);
+    assert(copied.GetCount() == 0 && copied.Find(17) == nullptr);
+
+    /* Удаление листа 5 */
+    removed = tree.Remove(5);
+    assert(removed);
+    assert(tree.GetCount() == 6);
+    assert(tree.Find(5) == nullptr);
+
+    /* Удаление узла 15 с двумя связями - родитель 20 и правый потомок 17 */
+    removed = tree.Remove(15);
+    assert(removed);
+    assert(tree.GetCount() == 5);
+    assert(tree.Find(15) == nullptr);
+    assert(tree.Find(17) != nullptr);
+
+    /* Удаление узла 20 с тремя связями - родитель 10 и потомки 17 и 25 */
+    removed = tree.Remove(20);
+    assert(removed);
+    assert(tree.GetCount() == 4);
+    assert(tree.Find(20) == nullptr);
+
+    std::cout << std::left << std::setw(totalWidth - 4) << "BinarySearchTreeTest:" << "[OK]" << std::endl;
+}
+
+
 /* Запуск всех тестов */
 int RunAllCorrectnessTests() {
     DynamicArrayTest();
@@ -1017,6 +1139,7 @@ int RunAllCorrectnessTests() {
     ArrayIteratorTest(); 
     ListIteratorTest();
     HashIteratorTest();
+    TreeIteratorTest();
 
     UniquePtrTest(); 
     SharedPtrTest();
@@ -1031,6 +1154,8 @@ int RunAllCorrectnessTests() {
     ArrayIndexTest();
     HashIndexTest();
     NormalizeWordTest();
+
+    BSTTest();
 
     std::cout << "\nAll tests passed! Congratulations! You're a good programmer" << std::endl;
     
