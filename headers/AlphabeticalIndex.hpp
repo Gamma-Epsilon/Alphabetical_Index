@@ -6,10 +6,13 @@
 
 #include "BaseSequences/DynamicArray.hpp"
 #include "BaseSequences/ISequence.hpp"
+
 #include "ComplexSequences/SortedArray.hpp"
 #include "ComplexSequences/SortedList.hpp"
+
 #include "Dictionary/BSTDictionary.hpp"
 #include "Dictionary/HashDictionary.hpp"
+
 #include "KeyValue.hpp"
 #include "Exceptions.hpp"
 

@@ -1,5 +1,5 @@
-#ifndef BENCHMARKS_CPP
-#define BENCHMARKS_CPP
+#ifndef INDEX_BENCHMARKS_CPP
+#define INDEX_BENCHMARKS_CPP
 
 #include <array>
 #include <chrono>
@@ -17,7 +17,7 @@
 #include <system_error>
 #include <utility>
 
-#include "../headers/Benchmarks.hpp"
+#include "../headers/IndexBenchmarks.hpp"
 #include "../headers/AlphabeticalIndex.hpp"
 #include "../headers/Exceptions.hpp"
 
@@ -527,4 +527,4 @@ void RunBenchmarks() {
 }
 
 
-#endif /* BENCHMARKS_CPP */
+#endif /* INDEX_BENCHMARKS_CPP */

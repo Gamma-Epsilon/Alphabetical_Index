@@ -6,7 +6,7 @@
 #include <variant>
 
 #include "AlphabeticalIndex.hpp"
-#include "Benchmarks.hpp"
+#include "IndexBenchmarks.hpp"
 
 class BenchmarkChart;
 class QCloseEvent;

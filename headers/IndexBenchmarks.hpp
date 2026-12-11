@@ -1,5 +1,5 @@
-#ifndef BENCHMARKS_HPP
-#define BENCHMARKS_HPP
+#ifndef INDEX_BENCHMARKS_HPP
+#define INDEX_BENCHMARKS_HPP
 
 #include <filesystem>
 #include <string>
@@ -129,4 +129,4 @@ const BenchmarkRunResults& GetBenchmarkResults();
 void RunBenchmarks(); 
 
 
-#endif /* BENCHMARKS_HPP */
+#endif /* INDEX_BENCHMARKS_HPP */

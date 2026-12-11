@@ -13,7 +13,7 @@
 #include <optional>
 #include <vector>
 
-#include "Benchmarks.hpp"
+#include "IndexBenchmarks.hpp"
 
 class BenchmarkChart : public QWidget
 {

@@ -14,7 +14,7 @@ template <class T>
 BinarySearchTree<T>::Node::Node(const T& item) : item(item), left(nullptr), right(nullptr) {}
 
 template <class T> 
-BinarySearchTree<T>::Node::Node(const Node& other) : item(other.item), left(other.left ? new Node(*other.left) : nullptr), right(other.right ? new Node(*other.right) : nullptr) {}
+BinarySearchTree<T>::Node::Node(const Node& other) : item(other.item), left(other.left ? new Node(*other.left) : nullptr), right(other.right ? new Node(*other.right) : nullptr), height(other.height) {}
 // *other.left - передаем ссылку на левый узел
 
 
@@ -66,6 +66,9 @@ BinarySearchTree<T>& BinarySearchTree<T>::operator=(BinarySearchTree<T>&& other)
 
 
 /* Операции */
+template <class T>
+void BinarySearchTree<T>::Rebalance(UniquePtr<Node>&) {}
+
 template <class T>
 int BinarySearchTree<T>::GetCount() const {
     return count;
@@ -126,32 +129,40 @@ bool BinarySearchTree<T>::InsertNode(UniquePtr<Node>& node, const T& item) {
         return true;
     }
 
-    if(item < node->item) return InsertNode(node->left, item);
-    if(node->item < item) return InsertNode(node->right, item);
-    return false;
+    bool inserted;
+    if(item < node->item)      inserted = InsertNode(node->left, item);
+    else if(node->item < item) inserted = InsertNode(node->right, item);
+    else return false;
+
+    if(inserted) Rebalance(node); 
+    return inserted;
 }
 
 template <class T> 
 bool BinarySearchTree<T>::RemoveNode(UniquePtr<Node>& node, const T& item) {
-    if(!node)             return false; 
-    if(item < node->item) return RemoveNode(node->left, item);
-    if(node->item < item) return RemoveNode(node->right, item);
-
-    UniquePtr<Node> removed = std::move(node);
-
-    if(!removed->left) {
-        node = std::move(removed->right);
-    } else if(!removed->right) {
-        node = std::move(removed->left);
+    if(!node) return false; 
+    if(item < node->item) {
+        if(!RemoveNode(node->left, item))  return false;
+    } else if(node->item < item) {
+        if(!RemoveNode(node->right, item)) return false;
     } else {
-        UniquePtr<Node> successor = ExtractMin(removed->right);
+        UniquePtr<Node> removed = std::move(node);
 
-        successor->left  = std::move(removed->left);
-        successor->right = std::move(removed->right);
+        if(!removed->left) {
+            node = std::move(removed->right);
+        } else if(!removed->right) {
+            node = std::move(removed->left);
+        } else {
+            UniquePtr<Node> successor = ExtractMin(removed->right);
 
-        node = std::move(successor);
-    }
+            successor->left  = std::move(removed->left);
+            successor->right = std::move(removed->right);
 
+            node = std::move(successor);
+        }
+    } // else
+
+    if(node) Rebalance(node);
     return true;
 }
 

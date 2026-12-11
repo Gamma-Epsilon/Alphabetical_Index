@@ -13,14 +13,13 @@ class TreeIterator;
 
 template <class T> 
 class BinarySearchTree : public IBinaryTree<T> {
-private: 
-    friend class TreeIterator<T>; // Для возможности вопспользоваться Node
-
+protected: 
     /* Узел дерева */
     struct Node {
         T item; 
         UniquePtr<Node> left; 
         UniquePtr<Node> right; 
+        int height = 1;
 
         /* Конструктор */
         Node(const T& item); 
@@ -29,6 +28,10 @@ private:
         Node(const Node& other);
     };
 
+    virtual void Rebalance(UniquePtr<Node>& node);  // Для AVL
+private:
+    friend class TreeIterator<T>; // Для возможности воспользоваться Node
+    
     UniquePtr<Node> root; 
     int count = 0; 
 
