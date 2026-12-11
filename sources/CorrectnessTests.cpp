@@ -1117,6 +1117,100 @@ void ArrayIndexTest() {
 }
 
 
+/* Указатель, построенный на основе отсортированного списка */
+void ListIndexTest() {
+    
+    /* Указатель на уже готовых страницах */
+    PaginationResult pages;
+    const int firstPage[]  = {1};
+    const int secondPage[] = {2};
+    const int thirdPage[]  = {3};
+    
+    pages.wordPages.Append({"!!!PLANeT", {firstPage, 1}});
+    pages.wordPages.Append({"SCience!!", {firstPage, 1}});
+    pages.wordPages.Append({"planet", {firstPage, 1}}); // Повтор на той же странице
+    pages.wordPages.Append({"ALGORITHM", {secondPage, 1}});
+    pages.wordPages.Append({"PlaneT", {secondPage, 1}});
+    pages.wordPages.Append({"algorithm", {secondPage, 1}});
+    pages.wordPages.Append({"science", {thirdPage, 1}});
+    pages.wordPages.Append({"planet!!!", {thirdPage, 1}});
+
+    /* Указатель, не зависящий от регистра */
+    ListIndex listNotDepend = BuildIndex(pages.wordPages, CaseMode::NotDepend, ListIndexTag{});
+
+    assert(listNotDepend.GetLength() == 3);  // 3 уникальных слова
+
+    assert(listNotDepend[0].key == "algorithm");
+    assert(listNotDepend[1].key == "planet"); 
+    assert(listNotDepend[2].key == "science");
+
+    assert(listNotDepend[1].value.GetLength() == 3 && listNotDepend[1].value[0] == 1 && listNotDepend[1].value[1] == 2 && listNotDepend[1].value[2] == 3);
+    assert(listNotDepend[0].value[0] == 2);
+
+    /* Указатель, не зависящий от регистра */
+    ListIndex listDepend = BuildIndex(pages.wordPages, CaseMode::Depend, ListIndexTag{});
+
+    assert(listDepend.GetLength() == 7);  // 3 уникальных слова
+
+    assert(listDepend[0].key == "ALGORITHM");
+    assert(listDepend[0].value.GetLength() == 1);
+    assert(listDepend[0].value[0] == 2);
+    
+    assert(listDepend[1].key == "PLANeT");
+    assert(listDepend[1].value.GetLength() == 1);
+    assert(listDepend[1].value[0] == 1);
+    
+    assert(listDepend[2].key == "PlaneT");
+    assert(listDepend[2].value.GetLength() == 1);
+    assert(listDepend[2].value[0] == 2);
+    
+    assert(listDepend[3].key == "SCience");
+    assert(listDepend[3].value.GetLength() == 1);
+    assert(listDepend[3].value[0] == 1);
+    
+    assert(listDepend[4].key == "algorithm");
+    assert(listDepend[4].value.GetLength() == 1);
+    assert(listDepend[4].value[0] == 2);
+    
+    assert(listDepend[5].key == "planet");
+    assert(listDepend[5].value.GetLength() == 2);
+    assert(listDepend[5].value[0] == 1);
+    assert(listDepend[5].value[1] == 3);
+    
+    assert(listDepend[6].key == "science");
+    assert(listDepend[6].value.GetLength() == 1);
+    assert(listDepend[6].value[0] == 3);  
+
+    /* Пустой массив страниц */
+    PaginationResult empty; 
+
+    ListIndex empty_index = BuildIndex(empty.wordPages, CaseMode::NotDepend, ListIndexTag{});
+
+    assert(empty_index.GetLength() == 0);
+
+    /* Связный список записей с пропусками в номерах страниц */
+    LinkedList<Entry> someEmptyPages;
+    const int second[] = {2};
+    const int fourth[] = {4};
+
+    someEmptyPages.Append({"planet", {second, 1}});
+    someEmptyPages.Append({"planet", {fourth, 1}});
+    someEmptyPages.Append({"science", {fourth, 1}});
+
+    ListIndex littleEmptyIndex = BuildIndex(someEmptyPages, CaseMode::NotDepend, ListIndexTag{});
+
+    assert(littleEmptyIndex.GetLength() == 2);
+
+    assert(littleEmptyIndex[0].key == "planet");
+    assert(littleEmptyIndex[1].key == "science");
+
+    assert(littleEmptyIndex[0].value[0] == 2 && littleEmptyIndex[0].value[1] == 4);
+    assert(littleEmptyIndex[1].value[0] == 4);
+
+    std::cout << std::left << std::setw(totalWidth - 4) << "ListIndexTest:" << "[OK]" << std::endl;
+}
+
+
 /* Указатель, построенный на основе хеш-таблицы */
 void HashIndexTest() {
 
@@ -1193,6 +1287,85 @@ void HashIndexTest() {
     assert(littleEmptyIndex.Get("science")[0] == 4);
 
     std::cout << std::left << std::setw(totalWidth - 4) << "HashIndexTest:" << "[OK]" << std::endl;
+}
+
+
+/* Указатель, построенный на основе BST-словаря */
+void BSTIndexTest() {
+
+    /* Указатель на уже готовых страницах */
+    PaginationResult pages;
+    const int firstPage[]  = {1};
+    const int secondPage[] = {2};
+    const int thirdPage[]  = {3};
+
+    pages.wordPages.Append({"!!!Planet", {firstPage, 1}});
+    pages.wordPages.Append({"??SCIENCE", {firstPage, 1}});
+    pages.wordPages.Append({"planet", {firstPage, 1}}); // Повтор на той же странице
+    pages.wordPages.Append({"ALGorIthm", {secondPage, 1}});
+    pages.wordPages.Append({"PLAnet??!!", {secondPage, 1}});
+    pages.wordPages.Append({"algorithm", {secondPage, 1}});
+    pages.wordPages.Append({"science", {thirdPage, 1}});
+    pages.wordPages.Append({"PLANET", {thirdPage, 1}});
+
+    /* Указатель, не зависящий от регистра */
+    BSTIndex dictionaryNotDepend = BuildIndex(pages.wordPages, CaseMode::NotDepend, BSTIndexTag{});
+    
+    assert(dictionaryNotDepend.GetCount() == 3);  // 3 уникальных слова
+
+    assert(dictionaryNotDepend.ContainsKey("algorithm"));
+    assert(dictionaryNotDepend.ContainsKey("planet"));
+    assert(dictionaryNotDepend.ContainsKey("science"));
+
+    assert(dictionaryNotDepend.Get("algorithm")[0] == 2);
+    assert(dictionaryNotDepend.Get("planet")[0] == 1 && dictionaryNotDepend.Get("planet")[1] == 2 && dictionaryNotDepend.Get("planet")[2] == 3);
+    assert(dictionaryNotDepend.Get("science")[0] == 1 && dictionaryNotDepend.Get("science")[1] == 3);
+
+    /* Указатель, зависящий от регистра */
+    BSTIndex dictionaryDepend = BuildIndex(pages.wordPages, CaseMode::Depend, BSTIndexTag{});
+    
+    assert(dictionaryDepend.GetCount() == 8);  // 8 уникальных слов
+
+    assert(dictionaryDepend.ContainsKey("algorithm"));
+    assert(dictionaryDepend.ContainsKey("Planet"));
+    assert(dictionaryDepend.ContainsKey("SCIENCE"));
+    assert(dictionaryDepend.ContainsKey("planet"));
+    assert(dictionaryDepend.ContainsKey("science"));
+    assert(dictionaryDepend.ContainsKey("PLANET"));
+    assert(dictionaryDepend.ContainsKey("PLAnet"));
+    assert(dictionaryDepend.ContainsKey("ALGorIthm"));
+
+    assert(dictionaryDepend.Get("algorithm")[0] == 2);
+    assert(dictionaryDepend.Get("planet")[0] == 1 && dictionaryDepend.Get("PLANET")[0] == 3 && dictionaryDepend.Get("PLAnet")[0] == 2);
+    assert(dictionaryDepend.Get("science")[0] == 3 && dictionaryDepend.Get("SCIENCE")[0] == 1);
+
+    /* Пустой массив страниц */
+    PaginationResult empty; 
+
+    BSTIndex empty_index = BuildIndex(empty.wordPages, CaseMode::NotDepend, BSTIndexTag{});
+
+    assert(empty_index.GetCount() == 0);
+
+    /* Связный список записей с пропусками в номерах страниц */
+    LinkedList<Entry> someEmptyPages;
+    const int second[] = {2};
+    const int fourth[] = {4};
+
+    someEmptyPages.Append({"planet", {second, 1}});
+    someEmptyPages.Append({"planet", {fourth, 1}});
+    someEmptyPages.Append({"science", {fourth, 1}});
+
+    BSTIndex littleEmptyIndex = BuildIndex(someEmptyPages, CaseMode::NotDepend, BSTIndexTag{});
+
+    assert(littleEmptyIndex.GetCount() == 2);
+
+    assert(littleEmptyIndex.ContainsKey("planet"));
+    assert(littleEmptyIndex.ContainsKey("science"));
+
+    assert(littleEmptyIndex.Get("planet")[0] == 2 && littleEmptyIndex.Get("planet")[1] == 4);
+    assert(littleEmptyIndex.Get("science")[0] == 4);
+
+    std::cout << std::left << std::setw(totalWidth - 4) << "BSTIndexTest:" << "[OK]" << std::endl;
 }
 
 
@@ -1323,7 +1496,9 @@ int RunAllCorrectnessTests() {
 
     AlphabeticalIndexTest();
     ArrayIndexTest();
+    ListIndexTest();
     HashIndexTest();
+    BSTIndexTest();
     NormalizeWordTest();
 
     BSTTest();

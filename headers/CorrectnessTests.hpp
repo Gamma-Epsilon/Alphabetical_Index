@@ -19,10 +19,12 @@
 
 #include "Dictionary/HashDictionary.hpp"
 #include "Dictionary/BSTDictionary.hpp"
+#include "Dictionary/AVLDictionary.hpp"
 
 #include "AlphabeticalIndex.hpp"
 
 #include "Trees/BinarySearchTree.hpp"
+#include "Trees/AvlTree.hpp"
 
 
 /* Базовые структуры  */
@@ -54,14 +56,22 @@ void HashDictionaryTest();
 /* BST-словарь */
 void BSTDictionaryTest();
 
+/* AVL-словарь */
+void AVLDictionaryTest(); // None
+
 /* Алфавитный указатель */
 void AlphabeticalIndexTest();
 void ArrayIndexTest();
+void ListIndexTest();
 void HashIndexTest();
+void BSTIndexTest();
+void AVLIndexTest();   // None
+
 void NormalizeWordTest();
 
 /* Тесты деревьев */
 void BSTTest();
+void AVLTest();        // None
 
 /* Запуск всех тестов */
 int RunAllCorrectnessTests();
