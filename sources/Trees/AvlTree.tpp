@@ -85,5 +85,12 @@ void AvlTree<T>::Rebalance(UniquePtr<Node>& node) {
     }
 }
 
+/* Возвращает копию поддерева AVL */
+template <class T>
+UniquePtr<IBinaryTree<T>> AvlTree<T>::ExtractSubtree(const T& item) const {
+    UniquePtr<AvlTree<T>> result(new AvlTree<T>());
+    this->CopySubtreeTo(item, *result);
+    return UniquePtr<IBinaryTree<T>>(result.release());
+}
 
 #endif /* AVL_TREE_TPP */

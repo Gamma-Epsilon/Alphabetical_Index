@@ -16,14 +16,11 @@ class QGraphicsView;
 class QLabel;
 class QLineEdit;
 class QPushButton;
-class QResizeEvent;
+class TreeGraphicsView;
 
 class TreeWidget : public QWidget {
 public:
     explicit TreeWidget(QWidget* parent = nullptr);
-
-protected:
-    void resizeEvent(QResizeEvent* event) override;
 
 private:
     struct DisplayNode {
@@ -33,16 +30,19 @@ private:
     };
     void resetTree();
     void insertInput();
+    void extractSubtreeInput();
     void showTree();
     void showTraversal();
     void clearTraversal();
-    void fitTree();
+    void drawTree(TreeGraphicsView& target, const DynamicArray<DisplayNode>& nodes, const QString& highlighted = {});
     void placeNodes(const DynamicArray<DisplayNode>& nodes, int index, int depth,
                     int& column, double spacing, DynamicArray<QPointF>& positions);
+    template <class Operation> void applyTreeInput(const QLineEdit& input, Operation operation);
     template <class T> void insertValue(const T& value);
-    template <class T> void readTree(const BinarySearchTree<T>& selected);
+    template <class T> void extractSubtree(const T& value);
+    template <class T> DynamicArray<DisplayNode> readTree(const IBinaryTree<T>& selected);
     template <class T> void drawTraversal();
-    template <class T> int readNodes(const DynamicArray<T>& values, int& next,
+    template <class T> int readNodes(DynamicArray<DisplayNode>& nodes, const DynamicArray<T>& values, int& next,
                                     const T* lower, const T* upper);
 
     std::variant<BinarySearchTree<int>, AvlTree<int>, BinarySearchTree<double>, AvlTree<double>,
@@ -54,9 +54,15 @@ private:
     QComboBox* traversalType; // Порядок обхода DFS
     QLineEdit* valueInput; // Вставляемое значение
     QPushButton* insertButton; // Вставка в выбранное дерево
+    QLineEdit* subtreeInput; // Значение корня поддерева
+    QPushButton* extractButton; // Извлечение поддерева
     QLabel* status; // Результат ввода или сообщение об ошибке
-    QGraphicsScene* scene; // Узлы и связи готового дерева
-    QGraphicsView* view; // Область отрисовки дерева
+    QString subtreeRoot; // Подсвеченный узел исходного дерева
+    QLabel* originalTitle; // Заголовок левой панели
+    TreeGraphicsView* view; // Область отрисовки исходного дерева
+    QWidget* subtreePanel; // Правая панель с результатом извлечения
+    QLabel* subtreeTitle; // Тип, корень и число узлов поддерева
+    TreeGraphicsView* subtreeView; // Область отрисовки извлечённого поддерева
     QGraphicsScene* traversalScene; // Элементы обхода со стрелками
     QGraphicsView* traversalView; // Результат обхода под деревом
 };

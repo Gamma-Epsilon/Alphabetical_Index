@@ -6,6 +6,7 @@
 #include <QGraphicsScene>
 #include <QGraphicsSimpleTextItem>
 #include <QGraphicsView>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -18,6 +19,33 @@
 #include <QVariant>
 #include <cmath>
 #include <limits>
+
+/* Масштабирует дерево по размеру его панели */
+class TreeGraphicsView : public QGraphicsView {
+public:
+    /* Создаёт белую область с отдельной сценой для дерева */
+    explicit TreeGraphicsView(QWidget* parent) : QGraphicsView(parent) {
+        setScene(new QGraphicsScene(this));
+        setRenderHint(QPainter::Antialiasing);
+        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setBackgroundBrush(Qt::white);
+    }
+
+    /* Вписывает дерево в панель без увеличения небольших деревьев */
+    void fitTree() {
+        resetTransform();
+        fitInView(sceneRect(), Qt::KeepAspectRatio);
+        if(transform().m11() > 1) resetTransform();
+    }
+
+protected:
+    /* Обновляет масштаб при изменении размера панели */
+    void resizeEvent(QResizeEvent* event) override {
+        QGraphicsView::resizeEvent(event);
+        fitTree();
+    }
+};
 
 /* Подписи сохраняют значения исходных типов */
 static QString treeValueText(int value) { return QString::number(value); }
@@ -41,18 +69,28 @@ TreeWidget::TreeWidget(QWidget* parent) : QWidget(parent) {
     choices->addStretch();
     layout->addLayout(choices);
 
-    QHBoxLayout* input = new QHBoxLayout; // Значение и действия
+    QGridLayout* input = new QGridLayout; // Общие колонки для вставки и извлечения
     valueInput = new QLineEdit(this);
     valueInput->setObjectName(QStringLiteral("treeValueInput"));
     insertButton = new QPushButton(QStringLiteral("Вставить в дерево"), this);
     insertButton->setObjectName(QStringLiteral("treeInsertButton"));
     QPushButton* clearButton = new QPushButton(QStringLiteral("Очистить дерево"), this); // Начало нового примера
     clearButton->setObjectName(QStringLiteral("treeClearButton"));
-    input->addWidget(valueInput, 1);
-    input->addWidget(insertButton);
-    input->addWidget(clearButton);
+    subtreeInput = new QLineEdit(this);
+    subtreeInput->setObjectName(QStringLiteral("treeSubtreeRootInput"));
+    subtreeInput->setPlaceholderText(QStringLiteral("Значение корня поддерева"));
+    subtreeInput->setAccessibleName(subtreeInput->placeholderText());
+    extractButton = new QPushButton(QStringLiteral("Извлечь поддерево"), this);
+    extractButton->setObjectName(QStringLiteral("treeExtractSubtreeButton"));
+    input->addWidget(valueInput, 0, 0);
+    input->addWidget(insertButton, 0, 1);
+    input->addWidget(clearButton, 0, 2);
+    input->addWidget(subtreeInput, 1, 0);
+    input->addWidget(extractButton, 1, 1);
+    input->setColumnStretch(0, 1);
     layout->addLayout(input);
-    QHBoxLayout* traversalControls = new QHBoxLayout; // Выбор обхода под строкой вставки
+
+    QHBoxLayout* traversalControls = new QHBoxLayout; // Выбор обхода
     traversalControls->addWidget(new QLabel(QStringLiteral("Метод обхода"), this));
     traversalMethod = new QComboBox(this);
     traversalMethod->setObjectName(QStringLiteral("treeTraversalMethodComboBox"));
@@ -81,14 +119,29 @@ TreeWidget::TreeWidget(QWidget* parent) : QWidget(parent) {
     status->setWordWrap(true);
     layout->addWidget(status);
 
-    scene = new QGraphicsScene(this);
-    view = new QGraphicsView(scene, this);
+    QHBoxLayout* trees = new QHBoxLayout;
+    QVBoxLayout* original = new QVBoxLayout;
+    originalTitle = new QLabel(QStringLiteral("Исходное дерево"), this);
+    original->addWidget(originalTitle);
+    view = new TreeGraphicsView(this);
     view->setObjectName(QStringLiteral("treeGraphicsView"));
-    view->setRenderHint(QPainter::Antialiasing);
-    view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    view->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    view->setBackgroundBrush(Qt::white);
-    layout->addWidget(view, 1);
+    original->addWidget(view, 1);
+    trees->addLayout(original, 1);
+
+    subtreePanel = new QWidget(this);
+    subtreePanel->setObjectName(QStringLiteral("treeSubtreePanel"));
+    QVBoxLayout* subtree = new QVBoxLayout(subtreePanel);
+    subtree->setContentsMargins(0, 0, 0, 0);
+    subtreeTitle = new QLabel(subtreePanel);
+    subtreeTitle->setObjectName(QStringLiteral("treeSubtreeTitle"));
+    subtreeTitle->setTextFormat(Qt::PlainText);
+    subtreeTitle->setWordWrap(true);
+    subtree->addWidget(subtreeTitle);
+    subtreeView = new TreeGraphicsView(subtreePanel);
+    subtreeView->setObjectName(QStringLiteral("treeSubtreeGraphicsView"));
+    subtree->addWidget(subtreeView, 1);
+    trees->addWidget(subtreePanel, 1);
+    layout->addLayout(trees, 1);
 
     traversalScene = new QGraphicsScene(this);
     traversalView = new QGraphicsView(traversalScene, this);
@@ -104,6 +157,8 @@ TreeWidget::TreeWidget(QWidget* parent) : QWidget(parent) {
     connect(clearButton, &QPushButton::clicked, this, &TreeWidget::resetTree);
     connect(insertButton, &QPushButton::clicked, this, &TreeWidget::insertInput);
     connect(valueInput, &QLineEdit::returnPressed, this, &TreeWidget::insertInput);
+    connect(extractButton, &QPushButton::clicked, this, &TreeWidget::extractSubtreeInput);
+    connect(subtreeInput, &QLineEdit::returnPressed, this, &TreeWidget::extractSubtreeInput);
     connect(traversalButton, &QPushButton::clicked, this, &TreeWidget::showTraversal);
     connect(traversalMethod, &QComboBox::currentIndexChanged, this, [this]() {
         const bool breadthFirst = traversalMethod->currentData().toBool();
@@ -131,30 +186,48 @@ void TreeWidget::resetTree() {
         valueInput->setPlaceholderText(QStringLiteral("Введите строку"));
     }
     nodes = DynamicArray<DisplayNode>{};
+    subtreeRoot = QString{};
+    subtreeView->scene()->clear();
+    subtreePanel->hide();
+    originalTitle->hide();
+    extractButton->setEnabled(false);
     clearTraversal();
     valueInput->clear();
+    subtreeInput->clear();
     status->clear();
     showTree();
 }
 
-/* Проверяет ввод до изменения дерева */
+/* Вставляет значение из поля ввода */
 void TreeWidget::insertInput() {
     if(!insertButton->isEnabled()) return;
-    const QString text = valueInput->text().trimmed(); // Введённое значение
+    applyTreeInput(*valueInput, [this](const auto& value) { insertValue(value); });
+}
+
+/* Извлекает поддерево по значению из отдельного поля */
+void TreeWidget::extractSubtreeInput() {
+    if(!extractButton->isEnabled()) return;
+    applyTreeInput(*subtreeInput, [this](const auto& value) { extractSubtree(value); });
+}
+
+/* Проверяет ввод по выбранному типу и передаёт значение операции */
+template <class Operation>
+void TreeWidget::applyTreeInput(const QLineEdit& input, Operation operation) {
+    const QString text = input.text().trimmed(); // Введённое значение
     if(text.isEmpty()) { status->setText(QStringLiteral("Введите значение.")); return; }
     try {
         bool valid = false; // Результат преобразования числа
         if(dataType->currentIndex() == 0) {
             const int value = text.toInt(&valid); // Целое число в диапазоне int
             if(!valid) { status->setText(QStringLiteral("Введите корректное целое число в диапазоне int.")); return; }
-            insertValue(value);
+            operation(value);
         } else if(dataType->currentIndex() == 1) {
             QString number = text; // Десятичная запятая и точка поддерживаются одинаково
             number.replace(',', '.');
             const double value = number.toDouble(&valid); // Конечное дробное значение
             if(!valid || !std::isfinite(value)) { status->setText(QStringLiteral("Введите конечное дробное число.")); return; }
-            insertValue(value);
-        } else insertValue(text.toStdString());
+            operation(value);
+        } else operation(text.toStdString());
     } catch(const std::exception& error) {
         status->setText(QString::fromUtf8(error.what()));
     }
@@ -162,18 +235,20 @@ void TreeWidget::insertInput() {
 
 /* Читает готовое дерево существующим обходом корень, левое поддерево, правое поддерево */
 template <class T>
-void TreeWidget::readTree(const BinarySearchTree<T>& selected) {
+DynamicArray<TreeWidget::DisplayNode> TreeWidget::readTree(const IBinaryTree<T>& selected) {
     DynamicArray<T> values; // Значения в порядке обхода фактического дерева
     UniquePtr<Iterator<T>> iterator = selected.GetIterator(TraversalOrder::RootLeftRight); // Обход готового дерева
     while(iterator->HasNext()) values.Append(iterator->Next());
-    nodes = DynamicArray<DisplayNode>{};
+    DynamicArray<DisplayNode> displayNodes;
     int next = 0; // Следующее значение обхода
-    readNodes<T>(values, next, nullptr, nullptr);
+    readNodes<T>(displayNodes, values, next, nullptr, nullptr);
+    return displayNodes;
 }
 
 /* Границы ключей определяют реальные ветви дерева по порядку обхода */
 template <class T>
-int TreeWidget::readNodes(const DynamicArray<T>& values, int& next, const T* lower, const T* upper) {
+int TreeWidget::readNodes(DynamicArray<DisplayNode>& nodes, const DynamicArray<T>& values, int& next,
+                          const T* lower, const T* upper) {
     if(next >= values.GetLength()) return -1;
     const T& value = values[next]; // Значение очередного узла
     if(lower != nullptr && !(*lower < value)) return -1;
@@ -181,8 +256,8 @@ int TreeWidget::readNodes(const DynamicArray<T>& values, int& next, const T* low
     const int position = nodes.GetLength(); // Индекс узла для отрисовки
     nodes.Append({treeValueText(value), -1, -1});
     ++next;
-    const int left = readNodes(values, next, lower, &value); // Левое поддерево
-    const int right = readNodes(values, next, &value, upper); // Правое поддерево
+    const int left = readNodes(nodes, values, next, lower, &value); // Левое поддерево
+    const int right = readNodes(nodes, values, next, &value, upper); // Правое поддерево
     nodes[position].left = left;
     nodes[position].right = right;
     return position;
@@ -195,10 +270,34 @@ void TreeWidget::insertValue(const T& value) {
         ? std::get<BinarySearchTree<T>>(tree)
         : std::get<AvlTree<T>>(tree); // Выбранное дерево
     if(!selected.Insert(value)) { status->setText(QStringLiteral("Значение уже есть в дереве.")); return; }
-    readTree(selected);
+    nodes = readTree<T>(selected);
+    extractButton->setEnabled(true);
     clearTraversal();
     status->setText(QStringLiteral("Вставлено: %1").arg(treeValueText(value)));
     valueInput->clear();
+    showTree();
+}
+
+/* Показывает копию поддерева и выделяет её корень в исходном дереве */
+template <class T>
+void TreeWidget::extractSubtree(const T& value) {
+    const BinarySearchTree<T>& selected = treeType->currentIndex() == 0
+        ? std::get<BinarySearchTree<T>>(tree)
+        : std::get<AvlTree<T>>(tree);
+    if(!selected.Find(value)) {
+        status->setText(QStringLiteral("Узел с таким значением не найден."));
+        return;
+    }
+
+    const auto copy = selected.ExtractSubtree(value);
+    const auto displayNodes = readTree(*copy);
+    subtreeRoot = displayNodes[0].value;
+    subtreeTitle->setText(QStringLiteral("Извлечённое поддерево %1 · корень %2 · узлов %3")
+        .arg(treeType->currentText(), subtreeRoot).arg(copy->GetCount()));
+    drawTree(*subtreeView, displayNodes);
+    originalTitle->show();
+    subtreePanel->show();
+    status->clear();
     showTree();
 }
 
@@ -271,8 +370,14 @@ void TreeWidget::placeNodes(const DynamicArray<DisplayNode>& nodes, int index, i
     placeNodes(nodes, nodes[index].right, depth + 1, column, spacing, positions);
 }
 
-/* Отрисовывает готовое дерево */
+/* Отрисовывает исходное дерево с текущим выделением */
 void TreeWidget::showTree() {
+    drawTree(*view, nodes, subtreeRoot);
+}
+
+/* Отрисовывает узлы и связи в указанной панели */
+void TreeWidget::drawTree(TreeGraphicsView& target, const DynamicArray<DisplayNode>& nodes, const QString& highlighted) {
+    QGraphicsScene* scene = target.scene();
     scene->clear();
     if(nodes.GetLength() == 0) {
         scene->addSimpleText(QStringLiteral("Дерево пустое"));
@@ -292,7 +397,10 @@ void TreeWidget::showTree() {
             }
         }
         for(int i = 0; i < nodes.GetLength(); ++i) {
-            QGraphicsEllipseItem* circle = scene->addEllipse(-radius, -radius, 2 * radius, 2 * radius, QPen(QColor(45, 65, 95), 2), QBrush(QColor(225, 237, 255))); // Окружность узла
+            const bool isHighlighted = !highlighted.isNull() && nodes[i].value == highlighted;
+            const QPen border = isHighlighted ? QPen(QColor(163, 83, 11), 3) : QPen(QColor(45, 65, 95), 2);
+            const QBrush fill = isHighlighted ? QBrush(QColor(255, 227, 155)) : QBrush(QColor(225, 237, 255));
+            QGraphicsEllipseItem* circle = scene->addEllipse(-radius, -radius, 2 * radius, 2 * radius, border, fill);
             circle->setPos(positions[i]);
             circle->setZValue(1);
             circle->setData(0, nodes[i].value);
@@ -303,17 +411,5 @@ void TreeWidget::showTree() {
         }
     }
     scene->setSceneRect(scene->itemsBoundingRect().adjusted(-24, -24, 24, 24));
-    fitTree();
-}
-
-/* Вписывает дерево в область просмотра без увеличения небольших деревьев */
-void TreeWidget::fitTree() {
-    view->resetTransform();
-    view->fitInView(scene->sceneRect(), Qt::KeepAspectRatio);
-    if(view->transform().m11() > 1) view->resetTransform();
-}
-
-void TreeWidget::resizeEvent(QResizeEvent* event) {
-    QWidget::resizeEvent(event);
-    fitTree();
+    target.fitTree();
 }

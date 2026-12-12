@@ -22,7 +22,7 @@ protected:
         T item; 
         UniquePtr<Node> left; 
         UniquePtr<Node> right; 
-        int height = 1;
+        int height = 1;  // Высота считается в узлах
 
         /* Конструктор */
         Node(const T& item); 
@@ -32,6 +32,9 @@ protected:
     };
 
     virtual void Rebalance(UniquePtr<Node>& node);  // Для AVL
+
+    void CopySubtreeTo(const T& item, BinarySearchTree<T>& result) const;
+
 private:
     friend class DFSTreeIterator<T>; // Для возможности воспользоваться Node
     friend class BFSTreeIterator<T>; // Для доступа к Node и корню
@@ -72,7 +75,6 @@ public:
     /* Извлечение поддерева */
     UniquePtr<IBinaryTree<T>> ExtractSubtree(const T& item) const override;
     
-
     int GetCount() const override;
 
     /* Итераторы для обхода */

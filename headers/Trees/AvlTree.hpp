@@ -33,6 +33,9 @@ public:
     /* Перемещение */
     AvlTree(AvlTree<T>&& other)               noexcept = default;
     AvlTree<T>& operator=(AvlTree<T>&& other) noexcept = default;
+
+    /* Извлечение поддерева */
+    UniquePtr<IBinaryTree<T>> ExtractSubtree(const T& item) const override;
 };
 
 #include "../../sources/Trees/AvlTree.tpp"

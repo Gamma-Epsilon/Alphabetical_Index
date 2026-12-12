@@ -181,11 +181,39 @@ UniquePtr<typename BinarySearchTree<T>::Node> BinarySearchTree<T>::ExtractMin(Un
     return minimum;
 }
 
+/* Выносим копирование в одно место */
+template <class T>
+void BinarySearchTree<T>::CopySubtreeTo(const T& item, BinarySearchTree<T>& result) const {
+    const Node* node = FindNode(item); 
+    if(node == nullptr) throw InvalidArgument("ExtractSubtree - root value not found");
+
+    int subtreeCount = CountNodes(node); 
+
+    result.root.reset(new Node(*node));
+    result.count = subtreeCount;
+}
+
+/* Возвращаем копию поддерева BST */
+template <class T> 
+UniquePtr<IBinaryTree<T>> BinarySearchTree<T>::ExtractSubtree(const T& item) const {
+    UniquePtr<BinarySearchTree<T>> result(new BinarySearchTree<T>());
+    CopySubtreeTo(item, *result);
+    return UniquePtr<IBinaryTree<T>>(result.release());
+}
+
+/* Считает узлы поддерева */
+template <class T>
+int BinarySearchTree<T>::CountNodes(const Node* node) const {
+    if(node == nullptr) return 0;
+    return 1 + CountNodes(node->left.get()) + CountNodes(node->right.get());
+}
+
 /* Выбирает итератор для заданного обхода */
 template <class T> 
 UniquePtr<Iterator<T>> BinarySearchTree<T>::GetIterator(TraversalOrder order) const {
     if(order == TraversalOrder::LevelOrder) return UniquePtr<Iterator<T>>(new BFSTreeIterator<T>(*this));
     return UniquePtr<Iterator<T>>(new DFSTreeIterator<T>(*this, order));
 }
+
 
 #endif /* BINARY_SEARCH_TREE_TPP */
