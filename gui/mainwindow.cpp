@@ -32,6 +32,7 @@
 
 #include "mainwindow.h"
 #include "benchmarkchart.h"
+#include "treewidget.h"
 #include "ui_mainwindow.h"
 
 /* Форматирует номера страниц для таблицы и результата поиска */
@@ -50,6 +51,7 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    ui->treesLayout->addWidget(new TreeWidget(ui->treesPage));
     statusBar()->hide();
     connect(ui->openIndexButton, &QPushButton::clicked, this, [this]() {
         ui->screens->setCurrentWidget(ui->indexPage);
@@ -60,6 +62,12 @@ MainWindow::MainWindow(QWidget *parent)
         ui->screens->setCurrentWidget(ui->benchmarksPage);
         ui->backButton->show();
         ui->benchmarkNavigation->show();
+        statusBar()->hide();
+    });
+    connect(ui->openTreesButton, &QPushButton::clicked, this, [this]() {
+        ui->screens->setCurrentWidget(ui->treesPage);
+        ui->backButton->show();
+        ui->benchmarkNavigation->hide();
         statusBar()->hide();
     });
     connect(ui->backButton, &QPushButton::clicked, this, [this]() {

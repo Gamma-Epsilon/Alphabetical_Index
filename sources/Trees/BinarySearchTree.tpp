@@ -166,16 +166,19 @@ bool BinarySearchTree<T>::RemoveNode(UniquePtr<Node>& node, const T& item) {
     return true;
 }
 
-template <class T> 
+template <class T>
 UniquePtr<typename BinarySearchTree<T>::Node> BinarySearchTree<T>::ExtractMin(UniquePtr<Node>& node) {
-    if(node->left) return ExtractMin(node->left);
+    if(node->left) {
+        UniquePtr<Node> minimum = ExtractMin(node->left);
+        Rebalance(node);
+        return minimum;
+    }
 
-    UniquePtr<Node> minimum = std::move(node); 
-    node = std::move(minimum->right);  // Переносим все правые узлы. Левых нет, так как нашли самое минимальное
+    UniquePtr<Node> minimum = std::move(node);
+    node = std::move(minimum->right);
 
     return minimum;
 }
-
 
 /* Итератор DFS */
 template <class T> 

@@ -21,9 +21,9 @@
 #include "../headers/AlphabeticalIndex.hpp"
 #include "../headers/Exceptions.hpp"
 
-static BenchmarkSettings benchmarkSettings; // Настройки следующего запуска
-static BenchmarkRunResults benchmarkResults; // Результаты текущего запуска для будущей таблицы GUI
-static bool settingsConfigured = false;      // Были ли явно заданы настройки
+static BenchmarkSettings   benchmarkSettings; // Настройки следующего запуска
+static BenchmarkRunResults benchmarkResults;  // Результаты текущего запуска для будущей таблицы GUI
+static bool settingsConfigured = false;       // Были ли явно заданы настройки
 
 /* Читает текст, считает символы и разбивает текст на страницы */
 BenchmarkDataset LoadBenchmarkDataset(const std::filesystem::path& filePath, int pageSize, PageUnit unit) {

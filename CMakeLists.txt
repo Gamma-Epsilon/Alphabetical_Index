@@ -12,6 +12,8 @@ qt_add_executable(alphabetical_index_gui
     gui/mainwindow.cpp
     gui/mainwindow.h
     gui/mainwindow.ui
+    gui/treewidget.h
+    gui/treewidget.cpp
     sources/AlphabeticalIndex.cpp
     sources/IndexBenchmarks.cpp
 )
