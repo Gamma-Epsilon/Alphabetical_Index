@@ -1,5 +1,5 @@
-#ifndef TREE_ITERATOR_HPP
-#define TREE_ITERATOR_HPP
+#ifndef DFS_TREE_ITERATOR_HPP
+#define DFS_TREE_ITERATOR_HPP
 
 #include "Iterator.hpp"
 #include "../BaseSequences/DynamicArray.hpp"
@@ -8,7 +8,7 @@
 
 /* DFS обход */
 template <class T> 
-class TreeIterator : public Iterator<T> {   // O(n) - обход. O(h) - память для BST, O(logn) -  память для AVL (сколько записей хранят на стеке)
+class DFSTreeIterator : public Iterator<T> {   // O(n) - обход. O(h) - память для BST, O(logn) -  память для AVL (сколько записей хранят на стеке)
 private: 
     using Node = typename BinarySearchTree<T>::Node;
 
@@ -28,7 +28,7 @@ private:
     /* Путь по дереву */
     DynamicArray<Frame> stack; 
 
-    /* Порядок трех действий для ЛКП, КЛП, ЛПК*/
+    /* Порядок трех действий для ЛКП, КЛП, ЛПК, КПЛ, ПКЛ, ПЛК*/
     Action actions[3]; 
 
     /* Узел, значение которого вернет следующий Next */
@@ -39,7 +39,7 @@ private:
 
 public: 
     /* Конструктор */
-    TreeIterator(const BinarySearchTree<T>& source, TraversalOrder order);
+    DFSTreeIterator(const BinarySearchTree<T>& source, TraversalOrder order);
 
     /* Операции */
     bool HasNext()  const override; 
@@ -47,7 +47,7 @@ public:
 };
 
 
-#include "../../sources/Iterators/TreeIterator.tpp"
+#include "../../sources/Iterators/DFSTreeIterator.tpp"
 
 
-#endif /* TREE_ITERATOR_HPP */
+#endif /* DFS_TREE_ITERATOR_HPP */

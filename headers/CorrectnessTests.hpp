@@ -38,7 +38,7 @@ void SharedPtrTest();
 void ArrayIteratorTest(); 
 void ListIteratorTest(); 
 void HashIteratorTest();
-void TreeIteratorTest();
+void DFSTreeIteratorTest();
 
 /* Структура ключ-значение */
 void KeyValueTest();

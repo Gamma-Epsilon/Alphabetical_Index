@@ -54,9 +54,19 @@ TreeWidget::TreeWidget(QWidget* parent) : QWidget(parent) {
     layout->addLayout(input);
     QHBoxLayout* traversalControls = new QHBoxLayout; // Выбор обхода под строкой вставки
     traversalControls->addWidget(new QLabel(QStringLiteral("Метод обхода"), this));
+    traversalMethod = new QComboBox(this);
+    traversalMethod->setObjectName(QStringLiteral("treeTraversalMethodComboBox"));
+    traversalMethod->addItem(QStringLiteral("DFS"), false);
+    traversalMethod->addItem(QStringLiteral("BFS"), true);
+    traversalControls->addWidget(traversalMethod);
     traversalType = new QComboBox(this);
     traversalType->setObjectName(QStringLiteral("treeTraversalComboBox"));
-    traversalType->addItems({QStringLiteral("ЛКП"), QStringLiteral("ЛПК"), QStringLiteral("КЛП")});
+    traversalType->addItem(QStringLiteral("ЛКП"), static_cast<int>(TraversalOrder::LeftRootRight));
+    traversalType->addItem(QStringLiteral("ЛПК"), static_cast<int>(TraversalOrder::LeftRightRoot));
+    traversalType->addItem(QStringLiteral("КЛП"), static_cast<int>(TraversalOrder::RootLeftRight));
+    traversalType->addItem(QStringLiteral("КПЛ"), static_cast<int>(TraversalOrder::RootRightLeft));
+    traversalType->addItem(QStringLiteral("ПКЛ"), static_cast<int>(TraversalOrder::RightRootLeft));
+    traversalType->addItem(QStringLiteral("ПЛК"), static_cast<int>(TraversalOrder::RightLeftRoot));
     traversalControls->addWidget(traversalType);
     QPushButton* traversalButton = new QPushButton(QStringLiteral("Пройти дерево"), this); // Запуск выбранного обхода
     traversalButton->setObjectName(QStringLiteral("treeTraversalButton"));
@@ -95,6 +105,11 @@ TreeWidget::TreeWidget(QWidget* parent) : QWidget(parent) {
     connect(insertButton, &QPushButton::clicked, this, &TreeWidget::insertInput);
     connect(valueInput, &QLineEdit::returnPressed, this, &TreeWidget::insertInput);
     connect(traversalButton, &QPushButton::clicked, this, &TreeWidget::showTraversal);
+    connect(traversalMethod, &QComboBox::currentIndexChanged, this, [this]() {
+        const bool breadthFirst = traversalMethod->currentData().toBool();
+        traversalType->setVisible(!breadthFirst);
+        clearTraversal();
+    });
     connect(traversalType, &QComboBox::currentIndexChanged, this, &TreeWidget::clearTraversal);
     resetTree();
 }
@@ -210,9 +225,9 @@ void TreeWidget::drawTraversal() {
     const BinarySearchTree<T>& selected = treeType->currentIndex() == 0
         ? std::get<BinarySearchTree<T>>(tree)
         : std::get<AvlTree<T>>(tree); // Выбранное дерево
-    TraversalOrder order = TraversalOrder::LeftRootRight; // ЛКП по умолчанию
-    if(traversalType->currentIndex() == 1) order = TraversalOrder::LeftRightRoot;
-    else if(traversalType->currentIndex() == 2) order = TraversalOrder::RootLeftRight;
+    const TraversalOrder order = traversalMethod->currentData().toBool()
+        ? TraversalOrder::LevelOrder
+        : static_cast<TraversalOrder>(traversalType->currentData().toInt());
     UniquePtr<Iterator<T>> iterator = selected.GetIterator(order); // Существующий итератор дерева
     DynamicArray<QString> values; // Подписи в выбранном порядке обхода
     const QFontMetrics metrics(font()); // Размеры подписей

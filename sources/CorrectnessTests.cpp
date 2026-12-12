@@ -478,7 +478,7 @@ void HashIteratorTest() {
     std::cout << std::left << std::setw(totalWidth - 4) << "HashIteratorTest:" << "[OK]" << std::endl;    
 }
 
-void TreeIteratorTest() {
+void DFSTreeIteratorTest() {
     /* Обход пустого дерева */
     BinarySearchTree<int> tree; 
     UniquePtr<Iterator<int>> iterator = tree.GetIterator(TraversalOrder::LeftRootRight);
@@ -531,7 +531,7 @@ void TreeIteratorTest() {
         assert(exception);
     } // for
 
-    std::cout << std::left << std::setw(totalWidth - 4) << "TreeIteratorTest:" << "[OK]" << std::endl;
+    std::cout << std::left << std::setw(totalWidth - 4) << "DFSTreeIteratorTest:" << "[OK]" << std::endl;
 }
 
 
@@ -1644,7 +1644,7 @@ int RunAllCorrectnessTests() {
     ArrayIteratorTest(); 
     ListIteratorTest();
     HashIteratorTest();
-    TreeIteratorTest();
+    DFSTreeIteratorTest();
 
     UniquePtrTest(); 
     SharedPtrTest();

@@ -8,6 +8,10 @@ enum class TraversalOrder {
     LeftRootRight, // ЛКП
     RootLeftRight, // КЛП
     LeftRightRoot, // ЛПК
+    RootRightLeft, // КПЛ
+    RightRootLeft, // ПКЛ
+    RightLeftRoot, // ПЛК
+    LevelOrder, // Обход по уровням слева направо
 };
 
 

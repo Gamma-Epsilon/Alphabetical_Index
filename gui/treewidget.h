@@ -50,7 +50,8 @@ private:
     DynamicArray<DisplayNode> nodes; // Узлы готового дерева для отрисовки
     QComboBox* treeType; // BST или AVL
     QComboBox* dataType; // Тип значений
-    QComboBox* traversalType; // Порядок обхода дерева
+    QComboBox* traversalMethod; // DFS или BFS
+    QComboBox* traversalType; // Порядок обхода DFS
     QLineEdit* valueInput; // Вставляемое значение
     QPushButton* insertButton; // Вставка в выбранное дерево
     QLabel* status; // Результат ввода или сообщение об ошибке

@@ -1,13 +1,13 @@
-#ifndef TREE_ITERATOR_TPP
-#define TREE_ITERATOR_TPP
+#ifndef DFS_TREE_ITERATOR_TPP
+#define DFS_TREE_ITERATOR_TPP
 
-#include "../../headers/Iterators/TreeIterator.hpp"
+#include "../../headers/Iterators/DFSTreeIterator.hpp"
 #include "../../headers/Exceptions.hpp"
 
 
 /* Конструктор */
 template <class T>
-TreeIterator<T>::TreeIterator(const BinarySearchTree<T>& source, TraversalOrder order) {
+DFSTreeIterator<T>::DFSTreeIterator(const BinarySearchTree<T>& source, TraversalOrder order) {
     switch(order) {
         case TraversalOrder::LeftRootRight: // ЛКП
             actions[0] = Action::GoToLeftChild;
@@ -27,8 +27,26 @@ TreeIterator<T>::TreeIterator(const BinarySearchTree<T>& source, TraversalOrder 
             actions[2] = Action::PrepareCurrentForReturn;
             break;
 
+        case TraversalOrder::RootRightLeft: // КПЛ
+            actions[0] = Action::PrepareCurrentForReturn;
+            actions[1] = Action::GoToRightChild;
+            actions[2] = Action::GoToLeftChild;
+            break;
+
+        case TraversalOrder::RightRootLeft: // ПКЛ
+            actions[0] = Action::GoToRightChild;
+            actions[1] = Action::PrepareCurrentForReturn;
+            actions[2] = Action::GoToLeftChild;
+            break;
+
+        case TraversalOrder::RightLeftRoot: // ПЛК
+            actions[0] = Action::GoToRightChild;
+            actions[1] = Action::GoToLeftChild;
+            actions[2] = Action::PrepareCurrentForReturn;
+            break;
+
         default: 
-            throw InvalidArgument("TreeIterator - invalid traversal order");
+            throw InvalidArgument("DFSTreeIterator - invalid traversal order");
     }
 
     if(source.root) stack.Append(Frame{source.root.get(), 0});
@@ -38,7 +56,7 @@ TreeIterator<T>::TreeIterator(const BinarySearchTree<T>& source, TraversalOrder 
 
 /* Подготовка следующего узла к выдаче */
 template <class T>
-void TreeIterator<T>::GoDeeper() {
+void DFSTreeIterator<T>::GoDeeper() {
     /* Ищет один узел, значение которого должен вернуть следующий Next */
     /* Стек позволяет продолжить обход с того же места после остановки фун-ии */
 
@@ -93,19 +111,19 @@ void TreeIterator<T>::GoDeeper() {
 
 /* Проверка наличия следующего узла */
 template <class T> 
-bool TreeIterator<T>::HasNext() const {
+bool DFSTreeIterator<T>::HasNext() const {
     return nextNode != nullptr; 
 }
 
 
 /* Выдача следующего узла */
 template <class T> 
-const T& TreeIterator<T>::Next() {
-    if(!HasNext()) throw IteratorDoesNotHaveNext("TreeIterator - no next element");
+const T& DFSTreeIterator<T>::Next() {
+    if(!HasNext()) throw IteratorDoesNotHaveNext("DFSTreeIterator - no next element");
 
     const T& item = nextNode->item;
     GoDeeper();
     return item;
 }
 
-#endif /* TREE_ITERATOR_TPP */
+#endif /* DFS_TREE_ITERATOR_TPP */

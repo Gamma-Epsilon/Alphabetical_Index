@@ -8,7 +8,10 @@
 
 /* Предварительное объявление */
 template <class T>
-class TreeIterator;
+class DFSTreeIterator;
+
+template <class T>
+class BFSTreeIterator;
 
 
 template <class T> 
@@ -30,7 +33,8 @@ protected:
 
     virtual void Rebalance(UniquePtr<Node>& node);  // Для AVL
 private:
-    friend class TreeIterator<T>; // Для возможности воспользоваться Node
+    friend class DFSTreeIterator<T>; // Для возможности воспользоваться Node
+    friend class BFSTreeIterator<T>; // Для доступа к Node и корню
     
     UniquePtr<Node> root; 
     int count = 0; 
