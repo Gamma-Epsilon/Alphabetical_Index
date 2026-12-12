@@ -26,6 +26,7 @@ public:
     virtual bool Remove(const T& item) = 0;   // false, если элемента уже нет
 
     virtual const T* Find(const T& item) const = 0;
+    virtual UniquePtr<IBinaryTree<T>> ExtractSubtree(const T& item) const = 0;
 
     virtual int GetCount() const = 0; 
 

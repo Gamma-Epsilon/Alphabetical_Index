@@ -46,6 +46,7 @@ private:
 
     Node* FindNode(const T& item) const; // Для изменяющегося дерева (в Dictionary)
 
+    int CountNodes(const Node* node) const;
 public: 
 
     /* Конструктор */
@@ -67,6 +68,10 @@ public:
 
     const T* Find(const T& item) const override;
     T* Find(const T& item);
+
+    /* Извлечение поддерева */
+    UniquePtr<IBinaryTree<T>> ExtractSubtree(const T& item) const override;
+    
 
     int GetCount() const override;
 
