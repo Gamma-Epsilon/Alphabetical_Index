@@ -54,40 +54,33 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
     ui->treesLayout->addWidget(new TreeWidget(ui->treesPage));
-    auto backSizePolicy = ui->backButton->sizePolicy(); // Одинаковая высота области меню с видимой и скрытой кнопкой «Назад»
-    backSizePolicy.setRetainSizeWhenHidden(true);
-    ui->backButton->setSizePolicy(backSizePolicy);
     statusBar()->hide();
+    connect(ui->screens, &QStackedWidget::currentChanged, this, [this]() {
+        const QWidget* page = ui->screens->currentWidget();
+        ui->backButton->setVisible(page != ui->startPage);
+        ui->openBenchmarksButton->setVisible(page == ui->indexPage || page == ui->treesPage);
+        statusBar()->setVisible(page == ui->indexPage);
+    });
     connect(ui->openIndexButton, &QPushButton::clicked, this, [this]() {
         ui->screens->setCurrentWidget(ui->indexPage);
-        ui->backButton->show();
-        statusBar()->show();
-    });
-    connect(ui->openBenchmarksButton, &QPushButton::clicked, this, [this]() {
-        ui->benchmarkPages->setCurrentWidget(ui->benchmarkMenuPage);
-        ui->screens->setCurrentWidget(ui->benchmarksPage);
-        ui->backButton->show();
-        statusBar()->hide();
-    });
-    connect(ui->openTreeBenchmarksButton, &QPushButton::clicked, this, [this]() {
-        ui->benchmarkPages->setCurrentWidget(ui->treeBenchmarksPage);
-    });
-    connect(ui->openIndexBenchmarksButton, &QPushButton::clicked, this, [this]() {
-        ui->benchmarkPages->setCurrentWidget(ui->indexBenchmarksPage);
     });
     connect(ui->openTreesButton, &QPushButton::clicked, this, [this]() {
         ui->screens->setCurrentWidget(ui->treesPage);
-        ui->backButton->show();
-        statusBar()->hide();
+    });
+    connect(ui->openBenchmarksButton, &QPushButton::clicked, this, [this]() {
+        const QWidget* page = ui->screens->currentWidget();
+        if(page == ui->treesPage) ui->benchmarkPages->setCurrentWidget(ui->treeBenchmarksPage);
+        else if(page == ui->indexPage) ui->benchmarkPages->setCurrentWidget(ui->indexBenchmarksPage);
+        else return;
+        ui->screens->setCurrentWidget(ui->benchmarksPage);
     });
     connect(ui->backButton, &QPushButton::clicked, this, [this]() {
-        if(ui->screens->currentWidget() == ui->benchmarksPage && ui->benchmarkPages->currentWidget() != ui->benchmarkMenuPage) {
-            ui->benchmarkPages->setCurrentWidget(ui->benchmarkMenuPage);
+        if(ui->screens->currentWidget() == ui->benchmarksPage) {
+            const bool treeBenchmarks = ui->benchmarkPages->currentWidget() == ui->treeBenchmarksPage;
+            ui->screens->setCurrentWidget(treeBenchmarks ? ui->treesPage : ui->indexPage);
             return;
         }
         ui->screens->setCurrentWidget(ui->startPage);
-        ui->backButton->hide();
-        statusBar()->hide();
     });
     ui->bucketCountInput->setValidator(new QIntValidator(1, std::numeric_limits<int>::max(), ui->bucketCountInput));
     connect(ui->splitButton, &QPushButton::clicked, this, &MainWindow::onSplitButtonClicked);
