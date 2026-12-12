@@ -11,7 +11,11 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Алфавитный указатель</string>
+   <string>Алфавитный указатель и деревья</string>
+  </property>
+  <property name="windowIcon">
+   <iconset resource="window.qrc">
+    <normaloff>:/icons/mephi.png</normaloff>:/icons/mephi.png</iconset>
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="windowLayout">
@@ -915,6 +919,8 @@ AVL-словарь</string>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
  </widget>
- <resources/>
+ <resources>
+  <include location="window.qrc"/>
+ </resources>
  <connections/>
 </ui>

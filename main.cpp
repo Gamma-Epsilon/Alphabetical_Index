@@ -32,9 +32,8 @@ int main() {
     while(true) {
         std::cout << "BST-дерево и AVL-дерево\n";
         std::cout << "Главное меню:\n"
-                  << "1) Ручной режим\n"
-                  << "2) Тесты корректности (для всей программы)\n"
-                  << "3) Тесты производительности\n"
+                  << "1) Тесты корректности (для всей программы)\n"
+                  << "2) Тесты производительности (заглушка)\n"
                   << "0) Выход\n"
                   << "Выберите пункт: ";
 
@@ -52,15 +51,15 @@ int main() {
 
         switch(main_choice) {
         case 1:
-            break;
-
-        case 2:
             ClearScreen();
             RunAllCorrectnessTests();
             WaitingForEnter();
             break;
 
-        case 3:
+        case 2:
+            ClearScreen();
+            std::cout << "Заглушечка.\n";
+            WaitingForEnter();
             break;
 
         case 0:

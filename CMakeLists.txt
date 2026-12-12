@@ -12,6 +12,7 @@ qt_add_executable(alphabetical_index_gui
     gui/mainwindow.cpp
     gui/mainwindow.h
     gui/mainwindow.ui
+    gui/window.qrc
     gui/treewidget.h
     gui/treewidget.cpp
     sources/AlphabeticalIndex.cpp
@@ -20,4 +21,4 @@ qt_add_executable(alphabetical_index_gui
 
 target_include_directories(alphabetical_index_gui PRIVATE headers)
 target_link_libraries(alphabetical_index_gui PRIVATE Qt6::Widgets)
-set_target_properties(alphabetical_index_gui PROPERTIES WIN32_EXECUTABLE ON)
+set_target_properties(alphabetical_index_gui PROPERTIES WIN32_EXECUTABLE ON AUTORCC ON)
