@@ -17,6 +17,7 @@ qt_add_executable(alphabetical_index_gui
     gui/treewidget.cpp
     sources/AlphabeticalIndex.cpp
     sources/IndexBenchmarks.cpp
+    sources/TreeBenchmarks.cpp
 )
 
 target_include_directories(alphabetical_index_gui PRIVATE headers)

@@ -27,8 +27,10 @@
 #include <QVariant>
 
 #include <limits>
+#include <memory>
 #include <new>
 #include <sstream>
+#include <utility>
 
 #include "mainwindow.h"
 #include "benchmarkchart.h"
@@ -52,6 +54,9 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
     ui->treesLayout->addWidget(new TreeWidget(ui->treesPage));
+    auto backSizePolicy = ui->backButton->sizePolicy(); // Одинаковая высота области меню с видимой и скрытой кнопкой «Назад»
+    backSizePolicy.setRetainSizeWhenHidden(true);
+    ui->backButton->setSizePolicy(backSizePolicy);
     statusBar()->hide();
     connect(ui->openIndexButton, &QPushButton::clicked, this, [this]() {
         ui->screens->setCurrentWidget(ui->indexPage);
@@ -59,21 +64,29 @@ MainWindow::MainWindow(QWidget *parent)
         statusBar()->show();
     });
     connect(ui->openBenchmarksButton, &QPushButton::clicked, this, [this]() {
+        ui->benchmarkPages->setCurrentWidget(ui->benchmarkMenuPage);
         ui->screens->setCurrentWidget(ui->benchmarksPage);
         ui->backButton->show();
-        ui->benchmarkNavigation->show();
         statusBar()->hide();
+    });
+    connect(ui->openTreeBenchmarksButton, &QPushButton::clicked, this, [this]() {
+        ui->benchmarkPages->setCurrentWidget(ui->treeBenchmarksPage);
+    });
+    connect(ui->openIndexBenchmarksButton, &QPushButton::clicked, this, [this]() {
+        ui->benchmarkPages->setCurrentWidget(ui->indexBenchmarksPage);
     });
     connect(ui->openTreesButton, &QPushButton::clicked, this, [this]() {
         ui->screens->setCurrentWidget(ui->treesPage);
         ui->backButton->show();
-        ui->benchmarkNavigation->hide();
         statusBar()->hide();
     });
     connect(ui->backButton, &QPushButton::clicked, this, [this]() {
+        if(ui->screens->currentWidget() == ui->benchmarksPage && ui->benchmarkPages->currentWidget() != ui->benchmarkMenuPage) {
+            ui->benchmarkPages->setCurrentWidget(ui->benchmarkMenuPage);
+            return;
+        }
         ui->screens->setCurrentWidget(ui->startPage);
         ui->backButton->hide();
-        ui->benchmarkNavigation->hide();
         statusBar()->hide();
     });
     ui->bucketCountInput->setValidator(new QIntValidator(1, std::numeric_limits<int>::max(), ui->bucketCountInput));
@@ -90,6 +103,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->caseSensitiveCheckBox, &QCheckBox::toggled, this, &MainWindow::onCaseModeChanged);
     ui->indexTable->horizontalHeader()->setStretchLastSection(true);
     setupBenchmarkUi();
+    setupTreeBenchmarkUi();
     onIndexTypeChanged();
 }
 
@@ -97,14 +111,22 @@ MainWindow::MainWindow(QWidget *parent)
 MainWindow::~MainWindow()
 {
     if(benchmarkThread != nullptr) benchmarkThread->wait();
+    if(treeBenchmarkThread != nullptr) treeBenchmarkThread->wait();
     delete ui;
 }
 
-/* Не закрывает окно до завершения записи результатов текущего запуска */
+/* Оставляет окно открытым до завершения текущего запуска */
 void MainWindow::closeEvent(QCloseEvent* event)
 {
     if(benchmarkThread != nullptr) {
+        ui->benchmarkPages->setCurrentWidget(ui->indexBenchmarksPage);
         ui->benchmarkStatus->setText(QStringLiteral("Дождитесь завершения экспериментов и сохранения CSV."));
+        event->ignore();
+        return;
+    }
+    if(treeBenchmarkThread != nullptr) {
+        ui->benchmarkPages->setCurrentWidget(ui->treeBenchmarksPage);
+        ui->treeBenchmarkStatus->setText(QStringLiteral("Дождитесь завершения замеров деревьев."));
         event->ignore();
         return;
     }
@@ -267,13 +289,14 @@ void MainWindow::showBenchmarkSection(BenchmarkSeries series)
 /* Запускает бенчмарки в рабочем потоке, не блокируя события окна */
 void MainWindow::startBenchmarks()
 {
-    if(benchmarkThread != nullptr || !applyBenchmarkSettings()) return;
+    if(benchmarkThread != nullptr || treeBenchmarkThread != nullptr || !applyBenchmarkSettings()) return;
     const int section = static_cast<int>(activeBenchmarkSeries); // Раздел, в котором запущена серия
     const std::filesystem::path previousDirectory = GetBenchmarkResults().directory; // Папка предыдущего запуска модуля
     benchmarkError.clear();
     ui->benchmarkNavigation->setEnabled(false);
     ui->backButton->setEnabled(false);
     ui->runBenchmarkButton->setEnabled(false);
+    ui->runTreeBenchmarkButton->setEnabled(false);
     ui->openBenchmarkFolderButton->setEnabled(false);
     ui->benchmarkProgress->show();
     ui->benchmarkResultsTable->setRowCount(0);
@@ -303,6 +326,7 @@ void MainWindow::startBenchmarks()
         ui->benchmarkNavigation->setEnabled(true);
         ui->backButton->setEnabled(true);
         ui->runBenchmarkButton->setEnabled(true);
+        ui->runTreeBenchmarkButton->setEnabled(true);
         ui->benchmarkProgress->hide();
         showBenchmarkResults();
     });
@@ -370,6 +394,115 @@ void MainWindow::showBenchmarkChart()
     const char* queryGroup = group == 1 ? "missedKeys" : (group == 2 ? "mixedKeys" : "existedKeys");
     const int section = static_cast<int>(activeBenchmarkSeries);
     benchmarkChart->setResults(savedBenchmarkResults[section], search, mode, queryGroup);
+}
+
+/* Возвращает название операции для таблицы и переключателя графика */
+static QString treeBenchmarkOperationLabel(TreeBenchmarkOperation operation)
+{
+    switch(operation) {
+        case TreeBenchmarkOperation::Build: return QStringLiteral("Построение");
+        case TreeBenchmarkOperation::Search: return QStringLiteral("Поиск");
+        case TreeBenchmarkOperation::Remove: return QStringLiteral("Удаление");
+    }
+    return {};
+}
+
+/* Настраивает таблицу, график и запуск замеров деревьев */
+void MainWindow::setupTreeBenchmarkUi()
+{
+    ui->treeBenchmarkResultsTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+
+    treeBenchmarkChart = new BenchmarkChart(ui->treeBenchmarkGraphTab);
+    treeBenchmarkChart->setObjectName(QStringLiteral("treeBenchmarkChart"));
+    treeBenchmarkChart->setAccessibleName(QStringLiteral("График времени работы BST и AVL"));
+    ui->treeBenchmarkChartLayout->addWidget(treeBenchmarkChart, 1);
+    for(auto operation : {TreeBenchmarkOperation::Build, TreeBenchmarkOperation::Search, TreeBenchmarkOperation::Remove}) {
+        ui->treeBenchmarkChartOperation->addItem(treeBenchmarkOperationLabel(operation), static_cast<int>(operation));
+    }
+
+    connect(ui->runTreeBenchmarkButton, &QPushButton::clicked, this, &MainWindow::startTreeBenchmarks);
+    connect(ui->treeBenchmarkChartOperation, &QComboBox::currentIndexChanged, this, &MainWindow::showTreeBenchmarkChart);
+    showTreeBenchmarkChart();
+}
+
+/* Запускает замеры деревьев в рабочем потоке и передаёт результат в GUI */
+void MainWindow::startTreeBenchmarks()
+{
+    if(benchmarkThread != nullptr || treeBenchmarkThread != nullptr) return;
+
+    TreeBenchmarkSettings settings;
+    if(ui->treeBenchmarkSize10000->isChecked()) settings.sizes.Append(10'000);
+    if(ui->treeBenchmarkSize100000->isChecked()) settings.sizes.Append(100'000);
+    if(ui->treeBenchmarkSize1000000->isChecked()) settings.sizes.Append(1'000'000);
+    if(settings.sizes.GetLength() == 0) {
+        ui->treeBenchmarkStatus->setText(QStringLiteral("Выберите хотя бы один размер дерева."));
+        return;
+    }
+    settings.MeasurementCount = ui->treeBenchmarkMeasurementCount->value();
+
+    struct TreeBenchmarkRun {
+        DynamicArray<TreeBenchmarkResult> results;
+        QString error;
+    };
+    const auto run = std::make_shared<TreeBenchmarkRun>();
+    ui->treeBenchmarkSettings->setEnabled(false);
+    ui->runBenchmarkButton->setEnabled(false);
+    ui->backButton->setEnabled(false);
+    ui->treeBenchmarkStatus->setText(QStringLiteral("Выполняются замеры BST и AVL…"));
+
+    treeBenchmarkThread = QThread::create([settings, run]() {
+        try { run->results = RunTreeBenchmarks(settings); }
+        catch(const std::exception& error) { run->error = QString::fromUtf8(error.what()); }
+        catch(...) { run->error = QStringLiteral("Неизвестная ошибка при выполнении замеров деревьев."); }
+    });
+    treeBenchmarkThread->setParent(this);
+    connect(treeBenchmarkThread, &QThread::finished, this, [this, run]() {
+        treeBenchmarkThread = nullptr;
+        ui->treeBenchmarkSettings->setEnabled(true);
+        ui->runBenchmarkButton->setEnabled(true);
+        ui->backButton->setEnabled(true);
+
+        if(!run->error.isEmpty()) {
+            ui->treeBenchmarkStatus->setText(QStringLiteral("Ошибка замеров. %1").arg(run->error));
+            return;
+        }
+        treeBenchmarkResults = std::move(run->results);
+        showTreeBenchmarkResults();
+        ui->treeBenchmarkStatus->setText(QStringLiteral("Замеры завершены."));
+    });
+    connect(treeBenchmarkThread, &QThread::finished, treeBenchmarkThread, &QObject::deleteLater);
+    treeBenchmarkThread->start();
+}
+
+/* Заполняет таблицу и обновляет график по завершённым замерам деревьев */
+void MainWindow::showTreeBenchmarkResults()
+{
+    QTableWidget* table = ui->treeBenchmarkResultsTable;
+    table->setSortingEnabled(false);
+    table->setRowCount(treeBenchmarkResults.GetLength());
+    for(int row = 0; row < treeBenchmarkResults.GetLength(); ++row) {
+        const auto& result = treeBenchmarkResults[row];
+        const QList<QVariant> values = {
+            result.nodeCount,
+            result.treeType == TreeBenchmarkType::BST ? QStringLiteral("BST") : QStringLiteral("AVL"),
+            treeBenchmarkOperationLabel(result.operation), result.MeasurementCount,
+            result.meanMilliseconds, result.medianMilliseconds
+        };
+        for(int column = 0; column < values.size(); ++column) {
+            QTableWidgetItem* item = new QTableWidgetItem;
+            item->setData(Qt::DisplayRole, values[column]);
+            table->setItem(row, column, item);
+        }
+    }
+    table->setSortingEnabled(true);
+    showTreeBenchmarkChart();
+}
+
+/* Показывает две серии для выбранной операции */
+void MainWindow::showTreeBenchmarkChart()
+{
+    const auto operation = static_cast<TreeBenchmarkOperation>(ui->treeBenchmarkChartOperation->currentData().toInt());
+    treeBenchmarkChart->setTreeResults(treeBenchmarkResults, operation);
 }
 
 /* Разбивает введённый текст по выбранным настройкам, сохраняет и показывает страницы */

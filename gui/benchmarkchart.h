@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "IndexBenchmarks.hpp"
+#include "TreeBenchmarks.hpp"
 
 class BenchmarkChart : public QWidget
 {
@@ -38,6 +39,7 @@ public:
     /* Отбирает измеренные значения для выбранной операции, регистра и группы запросов */
     void setResults(const BenchmarkRunResults& results, bool search, CaseMode mode, const char* queryGroup)
     {
+        horizontalAxisTitle = QStringLiteral("Число символов в тексте (логарифмическая шкала)");
         verticalTitle = search ? QStringLiteral("Медианное время на запрос, нс")
                                : QStringLiteral("Медианное время построения, мс");
         if(search) {
@@ -60,7 +62,6 @@ public:
         }
 
         samples.clear();
-        visibleSeries.clear();
         for(int i = 0; i < results.experiments.GetLength(); ++i) {
             const auto& result = results.experiments[i];
             const auto& experiment = result.experiment;
@@ -88,20 +89,35 @@ public:
             sample->times[index] = search ? median * 1'000'000.0 / experiment.queryCount : median;
         }
 
-        for(std::size_t i = 0; i < series.size(); ++i) {
-            if(std::any_of(samples.cbegin(), samples.cend(), [i](const Sample& sample) {
-                return sample.times[i].has_value();
-            })) visibleSeries.push_back(i);
-        }
-        std::sort(samples.begin(), samples.end(), [](const Sample& left, const Sample& right) {
-            if(left.characterCount != right.characterCount) return left.characterCount < right.characterCount;
-            return left.fileName < right.fileName;
-        });
+        finishResults(results.experiments.GetLength() == 0);
+    }
 
-        emptyMessage = results.experiments.GetLength() == 0
-            ? QStringLiteral("Проведите эксперимент, чтобы увидеть график.")
-            : QStringLiteral("Для выбранных параметров нет замеров.");
-        update();
+    /* Показывает медианное время выбранной операции BST и AVL по числу узлов */
+    void setTreeResults(const DynamicArray<TreeBenchmarkResult>& results, TreeBenchmarkOperation operation)
+    {
+        horizontalAxisTitle = QStringLiteral("Число узлов (логарифмическая шкала)");
+        verticalTitle = QStringLiteral("Медианное время полного замера, мс");
+        series = {
+            {"BST", QStringLiteral("BST"), QColor(37, 99, 215), Qt::SolidLine},
+            {"AVL", QStringLiteral("AVL"), QColor(178, 49, 71), Qt::DashLine}
+        };
+
+        samples.clear();
+        for(int i = 0; i < results.GetLength(); ++i) {
+            const auto& result = results[i];
+            if(result.operation != operation || result.nodeCount <= 0) continue;
+
+            auto sample = std::find_if(samples.begin(), samples.end(), [&](const Sample& entry) {
+                return entry.size == result.nodeCount;
+            });
+            if(sample == samples.end()) {
+                samples.push_back({{}, result.nodeCount, std::vector<std::optional<double>>(series.size())});
+                sample = samples.end() - 1;
+            }
+            const std::size_t index = result.treeType == TreeBenchmarkType::BST ? 0 : 1;
+            sample->times[index] = result.medianMilliseconds;
+        }
+        finishResults(results.GetLength() == 0);
     }
 
     /* Очищает график и показывает состояние текущего запуска */
@@ -150,7 +166,7 @@ protected:
         }
 
         const int xLabelMargin = view == View::Line
-            ? metrics.horizontalAdvance(locale.toString(samples.back().characterCount)) / 2 + 6 : 0;
+            ? metrics.horizontalAdvance(locale.toString(samples.back().size)) / 2 + 6 : 0;
         const QRectF plot(QPointF(content.left() + std::max(yLabelWidth + 9, xLabelMargin), content.top() + labelHeight + 14),
                           QPointF(content.right() - xLabelMargin, legendTop - 2 * labelHeight - 14));
         if(plot.width() <= 0 || plot.height() <= 0) return;
@@ -170,7 +186,7 @@ protected:
         painter.drawLine(plot.bottomLeft(), plot.topLeft());
         painter.drawLine(plot.bottomLeft(), plot.bottomRight());
         const QString horizontalTitle = view == View::Line
-            ? QStringLiteral("Число символов в тексте (логарифмическая шкала)") : QStringLiteral("Файл с текстом");
+            ? horizontalAxisTitle : QStringLiteral("Файл с текстом");
         painter.drawText(QRectF(content.left(), legendTop - labelHeight - 5, content.width(), labelHeight),
                          Qt::AlignCenter, horizontalTitle);
 
@@ -188,34 +204,52 @@ private:
 
     struct Sample {
         QString fileName;
-        int characterCount;
+        int size;
         std::vector<std::optional<double>> times;
     };
 
-    /* Рисует линии по измерениям и размечает логарифмическую ось размеров текста */
+    /* Упорядочивает замеры и определяет, какие линии показать */
+    void finishResults(bool noResults)
+    {
+        visibleSeries.clear();
+        for(std::size_t i = 0; i < series.size(); ++i) {
+            if(std::any_of(samples.cbegin(), samples.cend(), [i](const Sample& sample) {
+                return sample.times[i].has_value();
+            })) visibleSeries.push_back(i);
+        }
+        std::sort(samples.begin(), samples.end(), [](const Sample& left, const Sample& right) {
+            if(left.size != right.size) return left.size < right.size;
+            return left.fileName < right.fileName;
+        });
+        emptyMessage = noResults ? QStringLiteral("Проведите эксперимент, чтобы увидеть график.")
+                                 : QStringLiteral("Для выбранных параметров нет замеров.");
+        update();
+    }
+
+    /* Рисует линии по измерениям и размечает логарифмическую ось размеров */
     void drawLineChart(QPainter& painter, const QRectF& plot, double upperTime, const QColor& gridColor) const
     {
         const QFontMetrics metrics = painter.fontMetrics();
         const QLocale locale;
-        const double smallestText = samples.front().characterCount;
-        const double largestText = samples.back().characterCount;
-        const double leftLog = std::log10(smallestText);
-        const double rightLog = std::log10(largestText);
+        const double smallestSize = samples.front().size;
+        const double largestSize = samples.back().size;
+        const double leftLog = std::log10(smallestSize);
+        const double rightLog = std::log10(largestSize);
         const double xPadding = leftLog == rightLog ? 0.5 : std::max(0.06, (rightLog - leftLog) * 0.06);
         const double leftBound = leftLog - xPadding;
         const double rightBound = rightLog + xPadding;
-        const auto xPosition = [&](double characterCount) {
-            return plot.left() + (std::log10(characterCount) - leftBound) * plot.width() / (rightBound - leftBound);
+        const auto xPosition = [&](double size) {
+            return plot.left() + (std::log10(size) - leftBound) * plot.width() / (rightBound - leftBound);
         };
 
         std::vector<double> xTicks;
-        if(smallestText == largestText) {
-            xTicks.push_back(smallestText);
+        if(smallestSize == largestSize) {
+            xTicks.push_back(smallestSize);
         } else {
             for(int decade = static_cast<int>(std::ceil(leftBound)); decade <= std::floor(rightBound); ++decade) {
                 xTicks.push_back(std::pow(10.0, decade));
             }
-            if(xTicks.size() < 2) xTicks = {smallestText, largestText};
+            if(xTicks.size() < 2) xTicks = {smallestSize, largestSize};
         }
 
         double lastLabelRight = 0;
@@ -238,7 +272,7 @@ private:
             QPolygonF points;
             for(const auto& sample : samples) {
                 if(const auto& time = sample.times[index]) {
-                    points.append(QPointF(xPosition(sample.characterCount), plot.bottom() - *time * plot.height() / upperTime));
+                    points.append(QPointF(xPosition(sample.size), plot.bottom() - *time * plot.height() / upperTime));
                 }
             }
 
@@ -334,6 +368,7 @@ private:
     std::vector<Series> series;
     std::vector<Sample> samples;
     std::vector<std::size_t> visibleSeries;
+    QString horizontalAxisTitle;
     QString verticalTitle;
     QString emptyMessage;
 };

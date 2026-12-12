@@ -7,6 +7,7 @@
 
 #include "AlphabeticalIndex.hpp"
 #include "IndexBenchmarks.hpp"
+#include "TreeBenchmarks.hpp"
 
 class BenchmarkChart;
 class QCloseEvent;
@@ -54,6 +55,10 @@ private:
     void startBenchmarks();
     void showBenchmarkResults();
     void showBenchmarkChart();
+    void setupTreeBenchmarkUi();
+    void startTreeBenchmarks();
+    void showTreeBenchmarkResults();
+    void showTreeBenchmarkChart();
 
     Ui::MainWindow *ui;
     PaginationResult paginationResult;
@@ -66,5 +71,8 @@ private:
     BenchmarkChart* benchmarkChart = nullptr; // График результатов открытого раздела
     QThread* benchmarkThread = nullptr; // Рабочий поток текущего запуска
     std::string benchmarkError; // Ошибка рабочего потока для отображения после завершения
+    DynamicArray<TreeBenchmarkResult> treeBenchmarkResults; // Последние завершённые замеры деревьев
+    BenchmarkChart* treeBenchmarkChart = nullptr; // График замеров деревьев
+    QThread* treeBenchmarkThread = nullptr; // Рабочий поток замеров деревьев
 };
 #endif // MAINWINDOW_H
