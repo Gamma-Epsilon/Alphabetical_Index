@@ -31,7 +31,8 @@ SearchQueries MakeSearchQueries(const ArrayIndex& array, int queriesPerGroup, un
 void VerifySearchResults(const ArrayIndex& array, const HashIndex& dictionary,
                          const DynamicArray<std::string>& queries,
                          const std::string& fileName, CaseMode mode,
-                         const ListIndex* list = nullptr, const BSTIndex* bst = nullptr);
+                         const ListIndex* list = nullptr, const BSTIndex* bst = nullptr,
+                         const AVLIndex* avl = nullptr);
 
 /* Измеряет время одного построения указателя на отсортированном массиве */
 double MeasureBuild(const WordPages& wordPages, CaseMode mode);
@@ -45,6 +46,9 @@ double MeasureBuild(const WordPages& wordPages, CaseMode mode, ListIndexTag);
 /* Измеряет время одного построения указателя на BST-словаре */
 double MeasureBuild(const WordPages& wordPages, CaseMode mode, BSTIndexTag);
 
+/* Измеряет время одного построения указателя на AVL-словаре */
+double MeasureBuild(const WordPages& wordPages, CaseMode mode, AVLIndexTag);
+
 /* Измеряет время поиска всех запросов в готовом указателе на массиве */
 double MeasureSearch(const ArrayIndex& array, const DynamicArray<std::string>& queries, SearchMode mode);
 
@@ -56,6 +60,9 @@ double MeasureSearch(const ListIndex& list, const DynamicArray<std::string>& que
 
 /* Измеряет время поиска всех запросов в готовом указателе на BST-словаре */
 double MeasureSearch(const BSTIndex& bst, const DynamicArray<std::string>& queries);
+
+/* Измеряет время поиска всех запросов в готовом указателе на AVL-словаре */
+double MeasureSearch(const AVLIndex& avl, const DynamicArray<std::string>& queries);
 
 struct BenchmarkStatistics {
     double meanMilliseconds = 0;   // Среднее время в миллисекундах
@@ -72,11 +79,11 @@ struct BenchmarkExperiment {
     int uniqueKeys = 0;         // Число уникальных ключей выбранного режима
     int pageSize = 2;           // Стандартный размер страницы
     PageUnit unit = PageUnit::Words; // Единица разбиения текста
-    std::string structure;      // SortedArray, HashDictionary, SortedList или BSTDictionary
+    std::string structure;      // SortedArray, HashDictionary, SortedList, BSTDictionary или AVLDictionary
     CaseMode mode = CaseMode::NotDepend; // Режим учёта регистра
     int bucketCount = 0;        // Число корзин хеш-таблицы
     std::string operation;      // Build или Search
-    std::string searchMethod;   // Half, Golden, Hash, Linear или BST, для построения пустая строка
+    std::string searchMethod;   // Half, Golden, Hash, Linear, BST или AVL, для построения пустая строка
     std::string queryGroup;     // existedKeys, missedKeys или mixedKeys, для построения пустая строка
     int queryCount = 0;         // Число запросов, для построения равно 0
     unsigned int seed = 0;      // Начальное значение генератора запросов
@@ -92,6 +99,7 @@ enum class BenchmarkSeries {
     HashDictionary,
     SortedList,
     BSTDictionary,
+    AVLDictionary,
     Count
 };
 
@@ -103,7 +111,7 @@ struct BenchmarkSettings {
     int pageSize = 100;          // Стандартный размер страницы
     PageUnit unit = PageUnit::Words; // Единица разбиения текста
     std::filesystem::path dataDirectory = "benchmark-data"; // Папка исходных текстов
-    std::filesystem::path outputDirectory = "run";          // Папка отдельных запусков
+    std::filesystem::path outputDirectory = "results";      // Папка отдельных запусков
     DynamicArray<std::string> files; // Выбранные имена файлов, пустой массив означает шесть основных
 };
 

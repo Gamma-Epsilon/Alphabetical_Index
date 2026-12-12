@@ -110,7 +110,7 @@ void MainWindow::setupBenchmarkUi()
     while(!projectDirectory.exists(QStringLiteral("benchmark-data")) && projectDirectory.cdUp()) {}
     if(!projectDirectory.exists(QStringLiteral("benchmark-data"))) projectDirectory = QDir::current();
     ui->benchmarkDataDirectory->setText(projectDirectory.filePath(QStringLiteral("benchmark-data")));
-    ui->benchmarkOutputDirectory->setText(projectDirectory.filePath(QStringLiteral("run")));
+    ui->benchmarkOutputDirectory->setText(projectDirectory.filePath(QStringLiteral("results")));
     ui->benchmarkSeed->setValidator(new QRegularExpressionValidator(QRegularExpression(QStringLiteral("[0-9]{1,10}")), ui->benchmarkSeed));
 
     const QStringList files = {"10_3_sym.txt", "10_4_sym.txt", "10_5_sym.txt", "10_6_sym.txt", "5x10_6_sym.txt", "10_7_sym.txt"}; // Основные тексты
@@ -124,6 +124,7 @@ void MainWindow::setupBenchmarkUi()
     ui->benchmarkHashButton->setCheckable(true);
     ui->benchmarkListButton->setCheckable(true);
     ui->benchmarkBSTButton->setCheckable(true);
+    ui->benchmarkAVLButton->setCheckable(true);
     ui->benchmarkAllButton->setCheckable(true);
     ui->benchmarkSettingsButton->setChecked(true);
     connect(ui->benchmarkSettingsButton, &QPushButton::clicked, this, [this]() {
@@ -133,12 +134,14 @@ void MainWindow::setupBenchmarkUi()
         ui->benchmarkHashButton->setChecked(false);
         ui->benchmarkListButton->setChecked(false);
         ui->benchmarkBSTButton->setChecked(false);
+        ui->benchmarkAVLButton->setChecked(false);
         ui->benchmarkAllButton->setChecked(false);
     });
     connect(ui->benchmarkArrayButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::SortedArray); });
     connect(ui->benchmarkHashButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::HashDictionary); });
     connect(ui->benchmarkListButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::SortedList); });
     connect(ui->benchmarkBSTButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::BSTDictionary); });
+    connect(ui->benchmarkAVLButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::AVLDictionary); });
     connect(ui->benchmarkAllButton, &QPushButton::clicked, this, [this]() { showBenchmarkSection(BenchmarkSeries::All); });
     connect(ui->saveBenchmarkSettingsButton, &QPushButton::clicked, this, [this]() { applyBenchmarkSettings(); });
     connect(ui->runBenchmarkButton, &QPushButton::clicked, this, &MainWindow::startBenchmarks);
@@ -228,6 +231,7 @@ void MainWindow::showBenchmarkSection(BenchmarkSeries series)
     ui->benchmarkHashButton->setChecked(series == BenchmarkSeries::HashDictionary);
     ui->benchmarkListButton->setChecked(series == BenchmarkSeries::SortedList);
     ui->benchmarkBSTButton->setChecked(series == BenchmarkSeries::BSTDictionary);
+    ui->benchmarkAVLButton->setChecked(series == BenchmarkSeries::AVLDictionary);
     ui->benchmarkAllButton->setChecked(series == BenchmarkSeries::All);
     ui->benchmarkSections->setCurrentWidget(ui->benchmarkExperimentPage);
     if(series == BenchmarkSeries::SortedArray) {
@@ -240,11 +244,14 @@ void MainWindow::showBenchmarkSection(BenchmarkSeries series)
         ui->benchmarkExperimentTitle->setText(QStringLiteral("Эксперименты SortedList"));
         ui->benchmarkExperimentDescription->setText(QStringLiteral("Построение и линейный поиск по трём группам запросов. Оба режима регистра: 8 экспериментов на текст."));
     } else if(series == BenchmarkSeries::BSTDictionary) {
-        ui->benchmarkExperimentTitle->setText(QStringLiteral("Эксперименты BSTDictionary"));
+        ui->benchmarkExperimentTitle->setText(QStringLiteral("Словарь на BST — TreeDictionary"));
         ui->benchmarkExperimentDescription->setText(QStringLiteral("Построение и поиск в BST по трём группам запросов. Оба режима регистра: 8 экспериментов на текст."));
+    } else if(series == BenchmarkSeries::AVLDictionary) {
+        ui->benchmarkExperimentTitle->setText(QStringLiteral("Словарь на AVL — TreeDictionary"));
+        ui->benchmarkExperimentDescription->setText(QStringLiteral("Построение и поиск в AVL по трём группам запросов. Оба режима регистра: 8 экспериментов на текст."));
     } else {
         ui->benchmarkExperimentTitle->setText(QStringLiteral("Все структуры сразу"));
-        ui->benchmarkExperimentDescription->setText(QStringLiteral("SortedArray, HashDictionary, SortedList и BSTDictionary в обоих режимах регистра: 38 экспериментов на текст, 228 для всех шести текстов."));
+        ui->benchmarkExperimentDescription->setText(QStringLiteral("SortedArray, HashDictionary, SortedList и TreeDictionary на BST и AVL в обоих режимах регистра: 46 экспериментов на текст, 276 для всех шести текстов."));
     }
     showBenchmarkResults();
 }
@@ -390,7 +397,7 @@ void MainWindow::buildIndexes()
         return;
     }
 
-    const auto& wordPages = paginationResult.wordPages;
+    const DynamicArray<KeyValue<std::string, DynamicArray<int>>>& wordPages = paginationResult.wordPages; // Записи исходного текста
     const int indexType = ui->indexTypeComboBox->currentIndex();
     try {
         if(indexType == 0) {
@@ -408,13 +415,18 @@ void MainWindow::buildIndexes()
                 BuildIndex(wordPages, CaseMode::Depend, BSTIndexTag{}),
                 BuildIndex(wordPages, CaseMode::NotDepend, BSTIndexTag{})
             };
+        } else if(indexType == 4) {
+            indexes = CaseIndexes<AVLIndex>{
+                BuildIndex(wordPages, CaseMode::Depend, AVLIndexTag{}),
+                BuildIndex(wordPages, CaseMode::NotDepend, AVLIndexTag{})
+            };
         } else {
             if(!ui->bucketCountInput->hasAcceptableInput()) {
                 statusBar()->showMessage(QStringLiteral("Введите положительное целое число корзин."), 4000);
                 return;
             }
 
-            const auto locale = ui->bucketCountInput->validator()->locale();
+            const QLocale locale = ui->bucketCountInput->validator()->locale();
             const int bucketCount = locale.toInt(ui->bucketCountInput->text());
             indexes = CaseIndexes<HashIndex>{
                 BuildIndex(wordPages, bucketCount, CaseMode::Depend, HashIndexTag{}),
@@ -489,14 +501,7 @@ void MainWindow::showIndex()
     collator.setCaseSensitivity(Qt::CaseInsensitive);
     const bool caseSensitive = ui->caseSensitiveCheckBox->isChecked(); // Выбранный режим регистра
     SortedArray<Row> rows; // Строки автоматически упорядочиваются при добавлении
-    // Собирает строки из указателя с последовательным обходом записей
-    const auto appendIteratorRows = [&](const auto& index) {
-        auto iterator = index.GetIterator();
-        while(iterator->HasNext()) {
-            const auto& entry = iterator->Next();
-            rows.Add({QString::fromStdString(entry.key), &entry.value, &collator});
-        }
-    };
+    UniquePtr<Iterator<KeyValue<std::string, DynamicArray<int>>>> iterator; // Общий обход списка и словарей
     if(const CaseIndexes<ArrayIndex>* arrayIndexes = std::get_if<CaseIndexes<ArrayIndex>>(&indexes)) {
         const ArrayIndex& index = caseSensitive ? arrayIndexes->depend : arrayIndexes->notDepend; // Исходный указатель на массиве
         for(int i = 0; i < index.GetLength(); ++i) {
@@ -504,14 +509,21 @@ void MainWindow::showIndex()
             rows.Add({QString::fromStdString(entry.key), &entry.value, &collator});
         }
     } else if(const CaseIndexes<HashIndex>* hashIndexes = std::get_if<CaseIndexes<HashIndex>>(&indexes)) {
-        appendIteratorRows(caseSensitive ? hashIndexes->depend : hashIndexes->notDepend);
+        iterator = (caseSensitive ? hashIndexes->depend : hashIndexes->notDepend).GetIterator();
     } else if(const CaseIndexes<ListIndex>* listIndexes = std::get_if<CaseIndexes<ListIndex>>(&indexes)) {
-        appendIteratorRows(caseSensitive ? listIndexes->depend : listIndexes->notDepend);
+        iterator = (caseSensitive ? listIndexes->depend : listIndexes->notDepend).GetIterator();
     } else if(const CaseIndexes<BSTIndex>* bstIndexes = std::get_if<CaseIndexes<BSTIndex>>(&indexes)) {
-        appendIteratorRows(caseSensitive ? bstIndexes->depend : bstIndexes->notDepend);
+        iterator = (caseSensitive ? bstIndexes->depend : bstIndexes->notDepend).GetIterator();
+    } else if(const CaseIndexes<AVLIndex>* avlIndexes = std::get_if<CaseIndexes<AVLIndex>>(&indexes)) {
+        iterator = (caseSensitive ? avlIndexes->depend : avlIndexes->notDepend).GetIterator();
     } else {
         statusBar()->showMessage(QStringLiteral("Сначала постройте указатели."), 4000);
         return;
+    }
+
+    while(iterator && iterator->HasNext()) {
+        const KeyValue<std::string, DynamicArray<int>>& entry = iterator->Next(); // Текущая запись списка или словаря
+        rows.Add({QString::fromStdString(entry.key), &entry.value, &collator});
     }
 
     const int rowCount = rows.GetLength(); // Число отображаемых слов
@@ -548,25 +560,25 @@ void MainWindow::findWord()
         return;
     }
 
-    // Ищет ключ штатным поиском массива или списка и возвращает его страницы
-    const auto findSorted = [&](const auto& index) -> const DynamicArray<int>* {
-        const KeyValue<std::string, DynamicArray<int>> entry{key, {}};
-        const int position = index.Index(entry);
-        return position >= 0 ? &index[position].value : nullptr;
-    };
-
-    const DynamicArray<int>* pages = nullptr;
-    if(const auto* arrayIndexes = std::get_if<CaseIndexes<ArrayIndex>>(&indexes)) {
-        pages = findSorted(caseSensitive ? arrayIndexes->depend : arrayIndexes->notDepend);
-    } else if(const auto* hashIndexes = std::get_if<CaseIndexes<HashIndex>>(&indexes)) {
-        const auto& index = caseSensitive ? hashIndexes->depend : hashIndexes->notDepend;
-        if(index.ContainsKey(key)) pages = &index.Get(key);
-    } else if(const auto* listIndexes = std::get_if<CaseIndexes<ListIndex>>(&indexes)) {
-        pages = findSorted(caseSensitive ? listIndexes->depend : listIndexes->notDepend);
-    } else if(const auto* bstIndexes = std::get_if<CaseIndexes<BSTIndex>>(&indexes)) {
-        const auto& index = caseSensitive ? bstIndexes->depend : bstIndexes->notDepend;
-        if(index.ContainsKey(key)) pages = &index.Get(key);
+    const KeyValue<std::string, DynamicArray<int>> entry{key, {}}; // Запрос для последовательностей
+    const DynamicArray<int>* pages = nullptr; // Страницы найденного слова
+    const IDictionary<std::string, DynamicArray<int>>* dictionary = nullptr; // Выбранный словарь, включая оба TreeDictionary
+    if(const CaseIndexes<ArrayIndex>* arrayIndexes = std::get_if<CaseIndexes<ArrayIndex>>(&indexes)) {
+        const ArrayIndex& index = caseSensitive ? arrayIndexes->depend : arrayIndexes->notDepend; // Указатель на массиве
+        const int position = index.Index(entry); // Позиция найденного слова
+        if(position >= 0) pages = &index[position].value;
+    } else if(const CaseIndexes<HashIndex>* hashIndexes = std::get_if<CaseIndexes<HashIndex>>(&indexes)) {
+        dictionary = &(caseSensitive ? hashIndexes->depend : hashIndexes->notDepend);
+    } else if(const CaseIndexes<ListIndex>* listIndexes = std::get_if<CaseIndexes<ListIndex>>(&indexes)) {
+        const ListIndex& index = caseSensitive ? listIndexes->depend : listIndexes->notDepend; // Указатель на списке
+        const int position = index.Index(entry); // Позиция найденного слова
+        if(position >= 0) pages = &index[position].value;
+    } else if(const CaseIndexes<BSTIndex>* bstIndexes = std::get_if<CaseIndexes<BSTIndex>>(&indexes)) {
+        dictionary = &(caseSensitive ? bstIndexes->depend : bstIndexes->notDepend);
+    } else if(const CaseIndexes<AVLIndex>* avlIndexes = std::get_if<CaseIndexes<AVLIndex>>(&indexes)) {
+        dictionary = &(caseSensitive ? avlIndexes->depend : avlIndexes->notDepend);
     }
+    if(dictionary != nullptr && dictionary->ContainsKey(key)) pages = &dictionary->Get(key);
 
     if(pages == nullptr) {
         ui->searchOutput->setPlainText(QStringLiteral("Слово не найдено"));

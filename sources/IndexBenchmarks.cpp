@@ -93,7 +93,8 @@ SearchQueries MakeSearchQueries(const ArrayIndex& array, int queriesPerGroup, un
 /* Проверяет совпадение результатов поиска в подготовленных указателях */
 void VerifySearchResults(const ArrayIndex& array, const HashIndex& dictionary,
                          const DynamicArray<std::string>& queries,
-                         const std::string& fileName, CaseMode mode, const ListIndex* list, const BSTIndex* bst) {
+                         const std::string& fileName, CaseMode mode, const ListIndex* list, const BSTIndex* bst,
+                         const AVLIndex* avl) {
 
     for(int i = 0; i < queries.GetLength(); ++i) {
 
@@ -105,13 +106,15 @@ void VerifySearchResults(const ArrayIndex& array, const HashIndex& dictionary,
         const bool hashFound = dictionary.ContainsKey(key); // Наличие ключа в хеш-таблице
         const int listPosition = list ? list->Index(entry) : halfPosition;
         const bool bstFound = bst ? bst->ContainsKey(key) : halfPosition >= 0;
+        const bool avlFound = avl ? avl->ContainsKey(key) : halfPosition >= 0; // Наличие ключа в словаре на AVL
 
         const std::string context = "Benchmarks::VerifySearchResults - File: " + fileName
             + "; case mode: " + (mode == CaseMode::Depend ? "Depend" : "NotDepend")
             + "; key: " + key; // Данные для сообщения о первом расхождении
 
         if((halfPosition >= 0) != (goldenPosition >= 0) || (halfPosition >= 0) != hashFound
-           || (halfPosition >= 0) != (listPosition >= 0) || (halfPosition >= 0) != bstFound) {
+           || (halfPosition >= 0) != (listPosition >= 0) || (halfPosition >= 0) != bstFound
+           || (halfPosition >= 0) != avlFound) {
             throw SearchResultsMismatch(context + "; key presence differs between search methods");
         }
 
@@ -123,15 +126,17 @@ void VerifySearchResults(const ArrayIndex& array, const HashIndex& dictionary,
         const DynamicArray<int>& hashPages   = dictionary.Get(key);           // Страницы из хеш-таблицы
         const DynamicArray<int>& listPages   = list ? (*list)[listPosition].value : halfPages;
         const DynamicArray<int>& bstPages    = bst ? bst->Get(key) : halfPages;
+        const DynamicArray<int>& avlPages    = avl ? avl->Get(key) : halfPages; // Страницы из словаря на AVL
 
         if(halfPages.GetLength() != goldenPages.GetLength() || halfPages.GetLength() != hashPages.GetLength()
-           || halfPages.GetLength() != listPages.GetLength() || halfPages.GetLength() != bstPages.GetLength()) {
+           || halfPages.GetLength() != listPages.GetLength() || halfPages.GetLength() != bstPages.GetLength()
+           || halfPages.GetLength() != avlPages.GetLength()) {
             throw SearchResultsMismatch(context + "; page counts differ between search methods");
         }
 
         for(int j = 0; j < halfPages.GetLength(); ++j) {
             if(halfPages[j] != goldenPages[j] || halfPages[j] != hashPages[j]
-               || halfPages[j] != listPages[j] || halfPages[j] != bstPages[j]) {
+               || halfPages[j] != listPages[j] || halfPages[j] != bstPages[j] || halfPages[j] != avlPages[j]) {
                 throw SearchResultsMismatch(context + "; page numbers differ between search methods");
             }
         }
@@ -170,6 +175,11 @@ double MeasureBuild(const WordPages& wordPages, CaseMode mode, ListIndexTag tag)
 
 /* Измеряет время одного построения указателя на BST-словаре */
 double MeasureBuild(const WordPages& wordPages, CaseMode mode, BSTIndexTag tag) {
+    return MeasureTaggedBuild(wordPages, mode, tag);
+}
+
+/* Измеряет время одного построения указателя на AVL-словаре */
+double MeasureBuild(const WordPages& wordPages, CaseMode mode, AVLIndexTag tag) {
     return MeasureTaggedBuild(wordPages, mode, tag);
 }
 
@@ -234,6 +244,11 @@ double MeasureSearch(const HashIndex& dictionary, const DynamicArray<std::string
 /* Измеряет время поиска в готовом указателе на BST-словаре */
 double MeasureSearch(const BSTIndex& bst, const DynamicArray<std::string>& queries) {
     return MeasureDictionarySearch(bst, queries);
+}
+
+/* Измеряет время поиска в готовом указателе на AVL-словаре */
+double MeasureSearch(const AVLIndex& avl, const DynamicArray<std::string>& queries) {
+    return MeasureDictionarySearch(avl, queries);
 }
 
 /* Вычисляет среднее и медиану, не изменяя исходные времена */
@@ -350,7 +365,7 @@ void SaveBenchmarksCSV(const std::filesystem::path& runDirectory,
 void SetBenchmarkSettings(const BenchmarkSettings& settings) {
     if(settings.series != BenchmarkSeries::All && settings.series != BenchmarkSeries::SortedArray
        && settings.series != BenchmarkSeries::HashDictionary && settings.series != BenchmarkSeries::SortedList
-       && settings.series != BenchmarkSeries::BSTDictionary) {
+       && settings.series != BenchmarkSeries::BSTDictionary && settings.series != BenchmarkSeries::AVLDictionary) {
         throw InvalidArgument("Benchmarks::SetBenchmarkSettings - Unknown benchmark series");
     }
     if(settings.MeasurementCount < 1 || settings.queriesPerGroup < 1
@@ -399,11 +414,13 @@ void RunBenchmarks() {
         {BenchmarkSeries::HashDictionary, "HashDictionary"},
         {BenchmarkSeries::SortedList, "SortedList"},
         {BenchmarkSeries::BSTDictionary, "BSTDictionary"},
+        {BenchmarkSeries::AVLDictionary, "AVLDictionary"},
         {BenchmarkSeries::SortedArray, "SortedArray", "Half"},
         {BenchmarkSeries::SortedArray, "SortedArray", "Golden", SearchMode::Golden},
         {BenchmarkSeries::HashDictionary, "HashDictionary", "Hash"},
         {BenchmarkSeries::SortedList, "SortedList", "Linear"},
-        {BenchmarkSeries::BSTDictionary, "BSTDictionary", "BST"}
+        {BenchmarkSeries::BSTDictionary, "BSTDictionary", "BST"},
+        {BenchmarkSeries::AVLDictionary, "AVLDictionary", "AVL"}
     };
     DynamicArray<std::string> files = settings.files;       // Выбранные тексты или основная серия
     if(files.GetLength() == 0) {
@@ -461,8 +478,12 @@ void RunBenchmarks() {
             if(settings.series == BenchmarkSeries::All || settings.series == BenchmarkSeries::BSTDictionary) {
                 bst.emplace(BuildIndex(dataset.pagination.wordPages, mode, BSTIndexTag{}));
             }
+            std::optional<AVLIndex> avl; // Готовый TreeDictionary на AVL вне замеров
+            if(settings.series == BenchmarkSeries::All || settings.series == BenchmarkSeries::AVLDictionary) {
+                avl.emplace(BuildIndex(dataset.pagination.wordPages, mode, AVLIndexTag{}));
+            }
             VerifySearchResults(array, dictionary, queries.mixedKeys, dataset.fileName, mode,
-                                list ? &*list : nullptr, bst ? &*bst : nullptr);
+                                list ? &*list : nullptr, bst ? &*bst : nullptr, avl ? &*avl : nullptr);
 
             struct QueryGroup {
                 const char* name;
@@ -481,6 +502,7 @@ void RunBenchmarks() {
                 const bool isHash = operation.series == BenchmarkSeries::HashDictionary;
                 const bool isList = operation.series == BenchmarkSeries::SortedList;
                 const bool isBST = operation.series == BenchmarkSeries::BSTDictionary;
+                const bool isAVL = operation.series == BenchmarkSeries::AVLDictionary; // Эксперимент словаря на AVL
                 const std::size_t groupCount = isSearch ? groups.size() : 1;
                 for(std::size_t groupIndex = 0; groupIndex < groupCount; ++groupIndex) {
                     const auto& group = groups[groupIndex];
@@ -508,11 +530,13 @@ void RunBenchmarks() {
                             if(isHash) result.times[measurement] = MeasureSearch(dictionary, group.keys);
                             else if(isList) result.times[measurement] = MeasureSearch(*list, group.keys);
                             else if(isBST) result.times[measurement] = MeasureSearch(*bst, group.keys);
+                            else if(isAVL) result.times[measurement] = MeasureSearch(*avl, group.keys);
                             else result.times[measurement] = MeasureSearch(array, group.keys, operation.searchMode);
                         } else {
                             if(isHash) result.times[measurement] = MeasureBuild(dataset.pagination.wordPages, uniqueKeys, mode);
                             else if(isList) result.times[measurement] = MeasureBuild(dataset.pagination.wordPages, mode, ListIndexTag{});
                             else if(isBST) result.times[measurement] = MeasureBuild(dataset.pagination.wordPages, mode, BSTIndexTag{});
+                            else if(isAVL) result.times[measurement] = MeasureBuild(dataset.pagination.wordPages, mode, AVLIndexTag{});
                             else result.times[measurement] = MeasureBuild(dataset.pagination.wordPages, mode);
                         }
                     }

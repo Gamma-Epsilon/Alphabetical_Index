@@ -46,14 +46,16 @@ public:
                 {"Golden", QStringLiteral("Золотое сечение"), QColor(158, 74, 175), Qt::DashLine},
                 {"Hash", QStringLiteral("Поиск в хеш-таблице"), QColor(0, 130, 105), Qt::DotLine},
                 {"Linear", QStringLiteral("Линейный поиск в списке"), QColor(185, 83, 24), Qt::DashDotLine},
-                {"BST", QStringLiteral("Поиск в BST"), QColor(178, 49, 71), Qt::DashDotDotLine}
+                {"BST", QStringLiteral("Поиск в BST"), QColor(178, 49, 71), Qt::DashDotDotLine},
+                {"AVL", QStringLiteral("Поиск в AVL"), QColor(0, 137, 180), Qt::SolidLine}
             };
         } else {
             series = {
                 {"SortedArray", QStringLiteral("Отсортированный массив"), QColor(37, 99, 215), Qt::SolidLine},
                 {"HashDictionary", QStringLiteral("Хеш-таблица"), QColor(0, 130, 105), Qt::DashLine},
                 {"SortedList", QStringLiteral("Отсортированный список"), QColor(185, 83, 24), Qt::DashDotLine},
-                {"BSTDictionary", QStringLiteral("Словарь на BST"), QColor(178, 49, 71), Qt::DashDotDotLine}
+                {"BSTDictionary", QStringLiteral("Словарь на BST"), QColor(178, 49, 71), Qt::DashDotDotLine},
+                {"AVLDictionary", QStringLiteral("Словарь на AVL"), QColor(0, 137, 180), Qt::DotLine}
             };
         }
 

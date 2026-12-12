@@ -58,7 +58,7 @@ private:
     Ui::MainWindow *ui;
     PaginationResult paginationResult;
     std::variant<std::monostate, CaseIndexes<ArrayIndex>, CaseIndexes<HashIndex>,
-                 CaseIndexes<ListIndex>, CaseIndexes<BSTIndex>> indexes;
+                 CaseIndexes<ListIndex>, CaseIndexes<BSTIndex>, CaseIndexes<AVLIndex>> indexes;
     BenchmarkSettings guiBenchmarkSettings; // Общие параметры экспериментов из формы
     BenchmarkSeries activeBenchmarkSeries = BenchmarkSeries::All; // Открытый раздел экспериментов
     BenchmarkRunResults savedBenchmarkResults[static_cast<int>(BenchmarkSeries::Count)]; // Отдельные результаты разделов
