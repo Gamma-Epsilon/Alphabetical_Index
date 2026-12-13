@@ -15,6 +15,7 @@ class QGraphicsScene;
 class QGraphicsView;
 class QLabel;
 class QLineEdit;
+class QPlainTextEdit;
 class QPushButton;
 class TreeGraphicsView;
 
@@ -30,16 +31,22 @@ private:
     };
     void resetTree();
     void insertInput();
-    void extractSubtreeInput();
+    void updateTreeOperationControls();
+    void executeTreeOperation();
+    void showResult(const QString& title, const QString& highlighted = {});
+    void showTreeResult(const QString& title, const DynamicArray<DisplayNode>& result, const QString& highlighted = {});
+    void showTextResult(const QString& title, const QString& text);
     void showTree();
     void showTraversal();
     void clearTraversal();
     void drawTree(TreeGraphicsView& target, const DynamicArray<DisplayNode>& nodes, const QString& highlighted = {});
     void placeNodes(const DynamicArray<DisplayNode>& nodes, int index, int depth,
                     int& column, double spacing, DynamicArray<QPointF>& positions);
-    template <class Operation> void applyTreeInput(const QLineEdit& input, Operation operation);
+    template <class Operation> void applyTreeInput(const QString& text, Operation operation, bool allowEmpty = false);
     template <class T> void insertValue(const T& value);
-    template <class T> void extractSubtree(const T& value);
+    template <class Tree, class T> void applyTreeOperation(const Tree& selected, const T& value);
+    template <class T> void extractSubtree(const IBinaryTree<T>& selected, const T& value);
+    template <class T> void showOperationTree(const IBinaryTree<T>& result, const QString& title, const QString& emptyMessage = {});
     template <class T> DynamicArray<DisplayNode> readTree(const IBinaryTree<T>& selected);
     template <class T> void drawTraversal();
     template <class T> int readNodes(DynamicArray<DisplayNode>& nodes, const DynamicArray<T>& values, int& next,
@@ -54,15 +61,18 @@ private:
     QComboBox* traversalType; // Порядок обхода DFS
     QLineEdit* valueInput; // Вставляемое значение
     QPushButton* insertButton; // Вставка в выбранное дерево
-    QLineEdit* subtreeInput; // Значение корня поддерева
-    QPushButton* extractButton; // Извлечение поддерева
+    QComboBox* treeOperation; // Операция над исходным деревом
+    QComboBox* operationRule; // Правило выбранной операции
+    QLineEdit* operationInput; // Параметр правила или корень поддерева
+    QPushButton* operationButton; // Выполнение выбранной операции
     QLabel* status; // Результат ввода или сообщение об ошибке
     QString subtreeRoot; // Подсвеченный узел исходного дерева
     QLabel* originalTitle; // Заголовок левой панели
     TreeGraphicsView* view; // Область отрисовки исходного дерева
-    QWidget* subtreePanel; // Правая панель с результатом извлечения
-    QLabel* subtreeTitle; // Тип, корень и число узлов поддерева
-    TreeGraphicsView* subtreeView; // Область отрисовки извлечённого поддерева
+    QWidget* resultPanel; // Правая панель с результатом операции
+    QLabel* resultTitle; // Заголовок результата
+    TreeGraphicsView* resultView; // Схема дерева в правой панели
+    QPlainTextEdit* resultText; // Итог свёртки или сообщение об отборе
     QGraphicsScene* traversalScene; // Элементы обхода со стрелками
     QGraphicsView* traversalView; // Результат обхода под деревом
 };

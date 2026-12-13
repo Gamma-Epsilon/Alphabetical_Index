@@ -1,4 +1,5 @@
 #include "treewidget.h"
+#include "Trees/TreeMapWhereReduce.hpp"
 #include <QComboBox>
 #include <QFontMetrics>
 #include <QGraphicsEllipseItem>
@@ -6,11 +7,11 @@
 #include <QGraphicsScene>
 #include <QGraphicsSimpleTextItem>
 #include <QGraphicsView>
-#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPainter>
+#include <QPlainTextEdit>
 #include <QPolygonF>
 #include <QPushButton>
 #include <QResizeEvent>
@@ -19,6 +20,8 @@
 #include <QVariant>
 #include <cmath>
 #include <limits>
+#include <stdexcept>
+#include <type_traits>
 
 /* Масштабирует дерево по размеру его панели */
 class TreeGraphicsView : public QGraphicsView {
@@ -52,6 +55,28 @@ static QString treeValueText(int value) { return QString::number(value); }
 static QString treeValueText(double value) { return QString::number(value, 'g', std::numeric_limits<double>::max_digits10); }
 static QString treeValueText(const std::string& value) { return QString::fromStdString(value); }
 
+namespace {
+enum class TreeAction { Extract, Map, Where, Reduce };
+enum class TreeRule { Add, Multiply, Prefix, Suffix, Greater, Less, Equal, Contains, Join };
+
+/* Проверяет, что результат сложения или умножения помещается в выбранный тип */
+template <class T>
+T treeArithmetic(T left, T right, bool multiply) {
+    if constexpr(std::is_same_v<T, int>) {
+        const long long wideLeft = left;
+        const long long result = multiply ? wideLeft * right : wideLeft + right;
+        if(result < std::numeric_limits<int>::min() || result > std::numeric_limits<int>::max()) {
+            throw std::overflow_error("Результат выходит за диапазон int.");
+        }
+        return static_cast<int>(result);
+    } else {
+        const T result = multiply ? left * right : left + right;
+        if(!std::isfinite(result)) throw std::overflow_error("Результат должен быть конечным числом.");
+        return result;
+    }
+}
+}
+
 TreeWidget::TreeWidget(QWidget* parent) : QWidget(parent) {
     setObjectName(QStringLiteral("treeWidget"));
     QVBoxLayout* layout = new QVBoxLayout(this); // Основная компоновка раздела
@@ -69,26 +94,40 @@ TreeWidget::TreeWidget(QWidget* parent) : QWidget(parent) {
     choices->addStretch();
     layout->addLayout(choices);
 
-    QGridLayout* input = new QGridLayout; // Общие колонки для вставки и извлечения
+    QHBoxLayout* input = new QHBoxLayout; // Вставка и очистка дерева
     valueInput = new QLineEdit(this);
     valueInput->setObjectName(QStringLiteral("treeValueInput"));
     insertButton = new QPushButton(QStringLiteral("Вставить в дерево"), this);
     insertButton->setObjectName(QStringLiteral("treeInsertButton"));
     QPushButton* clearButton = new QPushButton(QStringLiteral("Очистить дерево"), this); // Начало нового примера
     clearButton->setObjectName(QStringLiteral("treeClearButton"));
-    subtreeInput = new QLineEdit(this);
-    subtreeInput->setObjectName(QStringLiteral("treeSubtreeRootInput"));
-    subtreeInput->setPlaceholderText(QStringLiteral("Значение корня поддерева"));
-    subtreeInput->setAccessibleName(subtreeInput->placeholderText());
-    extractButton = new QPushButton(QStringLiteral("Извлечь поддерево"), this);
-    extractButton->setObjectName(QStringLiteral("treeExtractSubtreeButton"));
-    input->addWidget(valueInput, 0, 0);
-    input->addWidget(insertButton, 0, 1);
-    input->addWidget(clearButton, 0, 2);
-    input->addWidget(subtreeInput, 1, 0);
-    input->addWidget(extractButton, 1, 1);
-    input->setColumnStretch(0, 1);
+    input->addWidget(valueInput, 1);
+    input->addWidget(insertButton);
+    input->addWidget(clearButton);
     layout->addLayout(input);
+
+    QHBoxLayout* operations = new QHBoxLayout;
+    operations->addWidget(new QLabel(QStringLiteral("Операции с деревом"), this));
+    treeOperation = new QComboBox(this);
+    treeOperation->setObjectName(QStringLiteral("treeOperationComboBox"));
+    treeOperation->setAccessibleName(QStringLiteral("Операция с деревом"));
+    treeOperation->addItem(QStringLiteral("Извлечь поддерево"), static_cast<int>(TreeAction::Extract));
+    treeOperation->addItem(QStringLiteral("Преобразовать (Map)"), static_cast<int>(TreeAction::Map));
+    treeOperation->addItem(QStringLiteral("Отфильтровать (Where)"), static_cast<int>(TreeAction::Where));
+    treeOperation->addItem(QStringLiteral("Свернуть (Reduce)"), static_cast<int>(TreeAction::Reduce));
+    operationRule = new QComboBox(this);
+    operationRule->setObjectName(QStringLiteral("treeOperationRuleComboBox"));
+    operationRule->setAccessibleName(QStringLiteral("Правило операции"));
+    operationRule->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    operationInput = new QLineEdit(this);
+    operationInput->setObjectName(QStringLiteral("treeOperationInput"));
+    operationButton = new QPushButton(QStringLiteral("Выполнить"), this);
+    operationButton->setObjectName(QStringLiteral("treeExecuteOperationButton"));
+    operations->addWidget(treeOperation);
+    operations->addWidget(operationRule);
+    operations->addWidget(operationInput, 1);
+    operations->addWidget(operationButton);
+    layout->addLayout(operations);
 
     QHBoxLayout* traversalControls = new QHBoxLayout; // Выбор обхода
     traversalControls->addWidget(new QLabel(QStringLiteral("Метод обхода"), this));
@@ -128,19 +167,23 @@ TreeWidget::TreeWidget(QWidget* parent) : QWidget(parent) {
     original->addWidget(view, 1);
     trees->addLayout(original, 1);
 
-    subtreePanel = new QWidget(this);
-    subtreePanel->setObjectName(QStringLiteral("treeSubtreePanel"));
-    QVBoxLayout* subtree = new QVBoxLayout(subtreePanel);
-    subtree->setContentsMargins(0, 0, 0, 0);
-    subtreeTitle = new QLabel(subtreePanel);
-    subtreeTitle->setObjectName(QStringLiteral("treeSubtreeTitle"));
-    subtreeTitle->setTextFormat(Qt::PlainText);
-    subtreeTitle->setWordWrap(true);
-    subtree->addWidget(subtreeTitle);
-    subtreeView = new TreeGraphicsView(subtreePanel);
-    subtreeView->setObjectName(QStringLiteral("treeSubtreeGraphicsView"));
-    subtree->addWidget(subtreeView, 1);
-    trees->addWidget(subtreePanel, 1);
+    resultPanel = new QWidget(this);
+    resultPanel->setObjectName(QStringLiteral("treeSubtreePanel"));
+    QVBoxLayout* resultLayout = new QVBoxLayout(resultPanel);
+    resultLayout->setContentsMargins(0, 0, 0, 0);
+    resultTitle = new QLabel(resultPanel);
+    resultTitle->setObjectName(QStringLiteral("treeSubtreeTitle"));
+    resultTitle->setTextFormat(Qt::PlainText);
+    resultTitle->setWordWrap(true);
+    resultLayout->addWidget(resultTitle);
+    resultView = new TreeGraphicsView(resultPanel);
+    resultView->setObjectName(QStringLiteral("treeSubtreeGraphicsView"));
+    resultLayout->addWidget(resultView, 1);
+    resultText = new QPlainTextEdit(resultPanel);
+    resultText->setObjectName(QStringLiteral("treeOperationResultText"));
+    resultText->setReadOnly(true);
+    resultLayout->addWidget(resultText, 1);
+    trees->addWidget(resultPanel, 1);
     layout->addLayout(trees, 1);
 
     traversalScene = new QGraphicsScene(this);
@@ -157,8 +200,9 @@ TreeWidget::TreeWidget(QWidget* parent) : QWidget(parent) {
     connect(clearButton, &QPushButton::clicked, this, &TreeWidget::resetTree);
     connect(insertButton, &QPushButton::clicked, this, &TreeWidget::insertInput);
     connect(valueInput, &QLineEdit::returnPressed, this, &TreeWidget::insertInput);
-    connect(extractButton, &QPushButton::clicked, this, &TreeWidget::extractSubtreeInput);
-    connect(subtreeInput, &QLineEdit::returnPressed, this, &TreeWidget::extractSubtreeInput);
+    connect(treeOperation, &QComboBox::currentIndexChanged, this, &TreeWidget::updateTreeOperationControls);
+    connect(operationButton, &QPushButton::clicked, this, &TreeWidget::executeTreeOperation);
+    connect(operationInput, &QLineEdit::returnPressed, this, &TreeWidget::executeTreeOperation);
     connect(traversalButton, &QPushButton::clicked, this, &TreeWidget::showTraversal);
     connect(traversalMethod, &QComboBox::currentIndexChanged, this, [this]() {
         const bool breadthFirst = traversalMethod->currentData().toBool();
@@ -187,13 +231,13 @@ void TreeWidget::resetTree() {
     }
     nodes = DynamicArray<DisplayNode>{};
     subtreeRoot = QString{};
-    subtreeView->scene()->clear();
-    subtreePanel->hide();
+    resultView->scene()->clear();
+    resultText->clear();
+    resultPanel->hide();
     originalTitle->hide();
-    extractButton->setEnabled(false);
+    updateTreeOperationControls();
     clearTraversal();
     valueInput->clear();
-    subtreeInput->clear();
     status->clear();
     showTree();
 }
@@ -201,20 +245,78 @@ void TreeWidget::resetTree() {
 /* Вставляет значение из поля ввода */
 void TreeWidget::insertInput() {
     if(!insertButton->isEnabled()) return;
-    applyTreeInput(*valueInput, [this](const auto& value) { insertValue(value); });
+    applyTreeInput(valueInput->text().trimmed(), [this](const auto& value) { insertValue(value); });
 }
 
-/* Извлекает поддерево по значению из отдельного поля */
-void TreeWidget::extractSubtreeInput() {
-    if(!extractButton->isEnabled()) return;
-    applyTreeInput(*subtreeInput, [this](const auto& value) { extractSubtree(value); });
+/* Обновляет список правил и подсказку к параметру операции */
+void TreeWidget::updateTreeOperationControls() {
+    const auto action = static_cast<TreeAction>(treeOperation->currentData().toInt());
+    const bool isString = dataType->currentIndex() == 2;
+    operationRule->clear();
+    const auto addRule = [this](const QString& label, TreeRule rule) {
+        operationRule->addItem(label, static_cast<int>(rule));
+    };
+
+    QString parameterLabel;
+    switch(action) {
+        case TreeAction::Extract:
+            parameterLabel = QStringLiteral("Значение корня поддерева");
+            break;
+        case TreeAction::Map:
+            if(isString) {
+                addRule(QStringLiteral("Добавить префикс"), TreeRule::Prefix);
+                addRule(QStringLiteral("Добавить суффикс"), TreeRule::Suffix);
+            } else {
+                addRule(QStringLiteral("Прибавить"), TreeRule::Add);
+                addRule(QStringLiteral("Умножить"), TreeRule::Multiply);
+            }
+            parameterLabel = isString ? QStringLiteral("Текст") : QStringLiteral("Число");
+            break;
+        case TreeAction::Where:
+            if(isString) {
+                addRule(QStringLiteral("Содержит текст"), TreeRule::Contains);
+            } else {
+                addRule(QStringLiteral("Больше"), TreeRule::Greater);
+                addRule(QStringLiteral("Меньше"), TreeRule::Less);
+                addRule(QStringLiteral("Равно"), TreeRule::Equal);
+            }
+            parameterLabel = isString ? QStringLiteral("Искомый текст") : QStringLiteral("Значение для сравнения");
+            break;
+        case TreeAction::Reduce:
+            if(isString) {
+                addRule(QStringLiteral("Объединить строки"), TreeRule::Join);
+            } else {
+                addRule(QStringLiteral("Сумма"), TreeRule::Add);
+                addRule(QStringLiteral("Произведение"), TreeRule::Multiply);
+            }
+            parameterLabel = QStringLiteral("Начальное значение");
+            break;
+    }
+    operationRule->setVisible(action != TreeAction::Extract);
+    operationInput->clear();
+    operationInput->setPlaceholderText(parameterLabel);
+    operationInput->setAccessibleName(parameterLabel);
+    operationButton->setEnabled(action != TreeAction::Extract || nodes.GetLength() > 0);
+}
+
+/* Читает параметр и передаёт исходное дерево выбранной операции */
+void TreeWidget::executeTreeOperation() {
+    if(!operationButton->isEnabled()) return;
+    const auto action = static_cast<TreeAction>(treeOperation->currentData().toInt());
+    const bool textParameter = dataType->currentIndex() == 2 && action != TreeAction::Extract;
+    const QString text = textParameter ? operationInput->text() : operationInput->text().trimmed();
+    const bool allowEmpty = textParameter && action == TreeAction::Reduce;
+    applyTreeInput(text, [this](const auto& value) {
+        using T = std::decay_t<decltype(value)>;
+        if(treeType->currentIndex() == 0) applyTreeOperation(std::get<BinarySearchTree<T>>(tree), value);
+        else applyTreeOperation(std::get<AvlTree<T>>(tree), value);
+    }, allowEmpty);
 }
 
 /* Проверяет ввод по выбранному типу и передаёт значение операции */
 template <class Operation>
-void TreeWidget::applyTreeInput(const QLineEdit& input, Operation operation) {
-    const QString text = input.text().trimmed(); // Введённое значение
-    if(text.isEmpty()) { status->setText(QStringLiteral("Введите значение.")); return; }
+void TreeWidget::applyTreeInput(const QString& text, Operation operation, bool allowEmpty) {
+    if(text.isEmpty() && !allowEmpty) { status->setText(QStringLiteral("Введите значение.")); return; }
     try {
         bool valid = false; // Результат преобразования числа
         if(dataType->currentIndex() == 0) {
@@ -271,19 +373,59 @@ void TreeWidget::insertValue(const T& value) {
         : std::get<AvlTree<T>>(tree); // Выбранное дерево
     if(!selected.Insert(value)) { status->setText(QStringLiteral("Значение уже есть в дереве.")); return; }
     nodes = readTree<T>(selected);
-    extractButton->setEnabled(true);
+    operationButton->setEnabled(true);
     clearTraversal();
     status->setText(QStringLiteral("Вставлено: %1").arg(treeValueText(value)));
     valueInput->clear();
     showTree();
 }
 
+/* Вызывает операцию над исходным BST или AVL */
+template <class Tree, class T>
+void TreeWidget::applyTreeOperation(const Tree& selected, const T& value) {
+    const auto action = static_cast<TreeAction>(treeOperation->currentData().toInt());
+    const auto rule = static_cast<TreeRule>(operationRule->currentData().toInt());
+    switch(action) {
+        case TreeAction::Extract:
+            extractSubtree<T>(selected, value);
+            break;
+        case TreeAction::Map: {
+            const auto result = Map(selected, [&](const T& key) {
+                if constexpr(std::is_same_v<T, std::string>) {
+                    return rule == TreeRule::Prefix ? value + key : key + value;
+                } else return treeArithmetic(key, value, rule == TreeRule::Multiply);
+            });
+            showOperationTree<T>(result, QStringLiteral("Результат преобразования"));
+            break;
+        }
+        case TreeAction::Where: {
+            const auto result = Where(selected, [&](const T& key) {
+                if constexpr(std::is_same_v<T, std::string>) {
+                    return key.find(value) != std::string::npos;
+                } else {
+                    if(rule == TreeRule::Greater) return key > value;
+                    if(rule == TreeRule::Less) return key < value;
+                    return key == value;
+                }
+            });
+            showOperationTree<T>(result, QStringLiteral("Результат фильтрации"), QStringLiteral("Подходящих узлов нет"));
+            break;
+        }
+        case TreeAction::Reduce: {
+            const T result = Reduce<T>(selected, value, [rule](const T& key, const T& accumulated) {
+                if constexpr(std::is_same_v<T, std::string>) {
+                    return accumulated + key;
+                } else return treeArithmetic(accumulated, key, rule == TreeRule::Multiply);
+            });
+            showTextResult(QStringLiteral("Результат свёртки"), treeValueText(result));
+            break;
+        }
+    }
+}
+
 /* Показывает копию поддерева и выделяет её корень в исходном дереве */
 template <class T>
-void TreeWidget::extractSubtree(const T& value) {
-    const BinarySearchTree<T>& selected = treeType->currentIndex() == 0
-        ? std::get<BinarySearchTree<T>>(tree)
-        : std::get<AvlTree<T>>(tree);
+void TreeWidget::extractSubtree(const IBinaryTree<T>& selected, const T& value) {
     if(!selected.Find(value)) {
         status->setText(QStringLiteral("Узел с таким значением не найден."));
         return;
@@ -291,14 +433,48 @@ void TreeWidget::extractSubtree(const T& value) {
 
     const auto copy = selected.ExtractSubtree(value);
     const auto displayNodes = readTree(*copy);
-    subtreeRoot = displayNodes[0].value;
-    subtreeTitle->setText(QStringLiteral("Извлечённое поддерево %1 · корень %2 · узлов %3")
-        .arg(treeType->currentText(), subtreeRoot).arg(copy->GetCount()));
-    drawTree(*subtreeView, displayNodes);
+    const QString root = displayNodes[0].value;
+    const QString title = QStringLiteral("Извлечённое поддерево %1 · корень %2 · узлов %3")
+        .arg(treeType->currentText(), root).arg(copy->GetCount());
+    showTreeResult(title, displayNodes, root);
+}
+
+/* Показывает дерево после преобразования или фильтрации */
+template <class T>
+void TreeWidget::showOperationTree(const IBinaryTree<T>& result, const QString& title, const QString& emptyMessage) {
+    const QString heading = QStringLiteral("%1 · %2 · узлов %3").arg(title, treeType->currentText()).arg(result.GetCount());
+    if(result.GetCount() == 0 && !emptyMessage.isEmpty()) showTextResult(heading, emptyMessage);
+    else showTreeResult(heading, readTree(result));
+}
+
+/* Открывает правую панель и обновляет выделение в исходном дереве */
+void TreeWidget::showResult(const QString& title, const QString& highlighted) {
+    resultTitle->setText(title);
     originalTitle->show();
-    subtreePanel->show();
+    resultPanel->show();
     status->clear();
-    showTree();
+    if(subtreeRoot != highlighted) {
+        subtreeRoot = highlighted;
+        showTree();
+    }
+}
+
+/* Выводит схему результата в правой панели */
+void TreeWidget::showTreeResult(const QString& title, const DynamicArray<DisplayNode>& result, const QString& highlighted) {
+    resultText->clear();
+    resultText->hide();
+    drawTree(*resultView, result);
+    resultView->show();
+    showResult(title, highlighted);
+}
+
+/* Выводит число, строку или сообщение в правой панели */
+void TreeWidget::showTextResult(const QString& title, const QString& text) {
+    resultView->scene()->clear();
+    resultView->hide();
+    resultText->setPlainText(text);
+    resultText->show();
+    showResult(title);
 }
 
 /* Убирает результат обхода после изменения дерева или метода */
