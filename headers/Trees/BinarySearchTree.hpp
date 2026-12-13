@@ -22,7 +22,7 @@ protected:
         T item; 
         UniquePtr<Node> left; 
         UniquePtr<Node> right; 
-        int height = 1;  // Высота считается в узлах
+        int height = 1;  // Высота считается в узлах. Обновляется в AVL
 
         /* Конструктор */
         Node(const T& item); 
@@ -68,14 +68,14 @@ public:
     /* Операции */
     bool Insert(const T& item) override;
     bool Remove(const T& item) override;
-
+    
+    int GetCount() const override;
+    
     const T* Find(const T& item) const override;
     T* Find(const T& item);
 
     /* Извлечение поддерева */
     UniquePtr<IBinaryTree<T>> ExtractSubtree(const T& item) const override;
-    
-    int GetCount() const override;
 
     /* Итераторы для обхода */
     UniquePtr<Iterator<T>> GetIterator(TraversalOrder order) const override;

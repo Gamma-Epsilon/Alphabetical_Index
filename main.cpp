@@ -4,7 +4,7 @@
 #include <string>
 
 #include "headers/CorrectnessTests.hpp"
-#include "headers/IndexBenchmarks.hpp"
+#include "headers/Benchmarks/IndexBenchmarks.hpp"
 
 
 /* Очистка консоли */

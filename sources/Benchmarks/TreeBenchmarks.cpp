@@ -1,8 +1,8 @@
-#include "../headers/TreeBenchmarks.hpp"
-#include "../headers/Exceptions.hpp"
-#include "../headers/IndexBenchmarks.hpp"
-#include "../headers/Trees/AvlTree.hpp"
-#include "../headers/Trees/BinarySearchTree.hpp"
+#include "../../headers/Benchmarks/TreeBenchmarks.hpp"
+#include "../../headers/Exceptions.hpp"
+#include "../../headers/Benchmarks/IndexBenchmarks.hpp"
+#include "../../headers/Trees/AvlTree.hpp"
+#include "../../headers/Trees/BinarySearchTree.hpp"
 
 #include <chrono>
 #include <random>

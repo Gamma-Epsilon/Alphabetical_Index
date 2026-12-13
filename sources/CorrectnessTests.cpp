@@ -5,6 +5,7 @@
 
 #include "../headers/CorrectnessTests.hpp"
 
+#include <type_traits> // Для map, where, reduce
 
 static const int totalWidth = 30;
 
@@ -1632,8 +1633,78 @@ void BSTTest() {
     assert(tree.GetCount() == 4);
     assert(tree.Find(20) == nullptr);
 
-    std::cout << std::left << std::setw(totalWidth - 4) << "BinarySearchTreeTest:" << "[OK]" << std::endl;
+    std::cout << std::left << std::setw(totalWidth - 4) << "BSTTest:" << "[OK]" << std::endl;
 }
+
+/* AVL-дерево */
+void AVLTest() {
+    /* Сбалансированная вставка */
+    int cases[4][3] = {
+        {30, 20, 10}, // Правый поворот
+        {10, 20, 30}, // Левый поворот
+        {30, 10, 20}, // Левый, затекм правый
+        {10, 30, 20}  // Правый, затем левый
+    };
+
+    int expectedAfterInsert[] = {20, 10, 30}; // КЛП
+
+    for(int i = 0; i < 4; i++) {
+        AvlTree<int> tree; 
+        for(int key : cases[i]) tree.Insert(key);
+
+        UniquePtr<Iterator<int>> iterator = tree.GetIterator(TraversalOrder::RootLeftRight); // КЛП
+        for(int expected : expectedAfterInsert) {
+            assert(iterator->HasNext());
+            assert(iterator->Next() == expected);
+        }
+        assert(!iterator->HasNext());
+    }
+
+    /* Сбалансированное удаление */
+    AvlTree<int> tree; 
+    int keys[] = {1, 2, 3, 5, 6, 4, 7};
+    for(int key : keys) tree.Insert(key);
+
+    bool removed = tree.Remove(3);
+    assert(removed && tree.GetCount() == 6);
+
+    int expectedAfterRemove[] = {4, 2, 1, 6, 5, 7}; // КЛП
+    UniquePtr<Iterator<int>> iterator = tree.GetIterator(TraversalOrder::RootLeftRight);
+    for(int expected : expectedAfterRemove) {
+        assert(iterator->HasNext());
+        assert(iterator->Next() == expected);
+    }
+    assert(!iterator->HasNext());
+
+    std::cout << std::left << std::setw(totalWidth - 4) << "AVLTest:" << "[OK]" << std::endl;
+}
+
+
+/* Доп. операции для деревьев */
+template <class Tree>
+void TreeMapWhereReduceTests() {
+    Tree tree; 
+    int keys[] = {2, 1, 3, 4};
+    for(int key : keys) tree.Insert(key);
+
+    /* Остатки от деления на 3 не повторяются в дереве */
+    Tree mapped = Map(tree, [](int key) { return key % 3; });
+    assert(mapped.GetCount() == 3);
+    assert(mapped.Find(0) && mapped.Find(1) && mapped.Find(2));
+
+    /* Фильтрация */
+    Tree filtered = Where(tree, [](int key) { return key % 2 != 0; });
+    assert(filtered.GetCount() == 2);
+    assert(filtered.Find(1) && filtered.Find(3));
+
+    /* Reduce */
+    int result = Reduce(tree, 5, [](int key, int accumulated) { return accumulated * 10 + key; });
+    assert(result == 51234); // А если бы КЛП, то result == 52134
+
+    const std::string testName = std::is_same_v<Tree, AvlTree<int>> ? "AvlMapWhereReduce:" : "BstMapWhereReduce:";
+
+    std::cout << std::left << std::setw(totalWidth - 4) << testName << "[OK]" << std::endl;
+}   
 
 
 /* Запуск всех тестов */
@@ -1667,8 +1738,12 @@ int RunAllCorrectnessTests() {
     NormalizeWordTest();
 
     BSTTest();
+    AVLTest();
 
-    std::cout << "\nAll tests passed! Congratulations! You're a good programmer" << std::endl;
+    TreeMapWhereReduceTests<BinarySearchTree<int>>();
+    TreeMapWhereReduceTests<AvlTree<int>>();
+
+    std::cout << "\nAll tests have passed! Congratulations! You're a good programmer" << std::endl;
     
     return 0;
 }

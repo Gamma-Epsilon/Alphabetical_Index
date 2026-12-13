@@ -1,7 +1,7 @@
 #ifndef TREE_BENCHMARKS_HPP
 #define TREE_BENCHMARKS_HPP
 
-#include "BaseSequences/DynamicArray.hpp"
+#include "../BaseSequences/DynamicArray.hpp"
 
 enum class TreeBenchmarkType {
     BST,

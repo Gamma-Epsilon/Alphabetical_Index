@@ -17,9 +17,9 @@
 #include <system_error>
 #include <utility>
 
-#include "../headers/IndexBenchmarks.hpp"
-#include "../headers/AlphabeticalIndex.hpp"
-#include "../headers/Exceptions.hpp"
+#include "../../headers/Benchmarks/IndexBenchmarks.hpp"
+#include "../../headers/AlphabeticalIndex.hpp"
+#include "../../headers/Exceptions.hpp"
 
 static BenchmarkSettings   benchmarkSettings; // Настройки следующего запуска
 static BenchmarkRunResults benchmarkResults;  // Результаты текущего запуска для будущей таблицы GUI

@@ -25,6 +25,8 @@
 #include "Trees/BinarySearchTree.hpp"
 #include "Trees/AvlTree.hpp"
 
+#include "Trees/TreeMapWhereReduce.hpp"
+
 
 /* Базовые структуры  */
 void DynamicArrayTest(); 
@@ -70,7 +72,10 @@ void NormalizeWordTest();
 
 /* Тесты деревьев */
 void BSTTest();
-void AVLTest();        // None
+void AVLTest();
+
+/* Тесты доп. операций деревьев */
+void TreeMapWhereReduceTests();
 
 /* Запуск всех тестов */
 int RunAllCorrectnessTests();

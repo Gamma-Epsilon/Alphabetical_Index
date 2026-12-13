@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <string>
 
-#include "AlphabeticalIndex.hpp"
+#include "../AlphabeticalIndex.hpp"
 
 using WordPages = DynamicArray<KeyValue<std::string, DynamicArray<int>>>;
 
