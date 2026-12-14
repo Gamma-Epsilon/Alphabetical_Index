@@ -103,10 +103,10 @@ void VerifySearchResults(const ArrayIndex& array, const HashIndex& dictionary,
         const int halfPosition = array.Index(entry, SearchMode::Half);     // Результат деления пополам
 
         const int goldenPosition = array.Index(entry, SearchMode::Golden); // Результат золотого сечения
-        const bool hashFound = dictionary.ContainsKey(key); // Наличие ключа в хеш-таблице
-        const int listPosition = list ? list->Index(entry) : halfPosition;
-        const bool bstFound = bst ? bst->ContainsKey(key) : halfPosition >= 0;
-        const bool avlFound = avl ? avl->ContainsKey(key) : halfPosition >= 0; // Наличие ключа в словаре на AVL
+        const bool hashFound     = dictionary.ContainsKey(key); // Наличие ключа в хеш-таблице
+        const int listPosition   = list ? list->Index(entry) : halfPosition;
+        const bool bstFound      = bst ? bst->ContainsKey(key) : halfPosition >= 0;
+        const bool avlFound      = avl ? avl->ContainsKey(key) : halfPosition >= 0; // Наличие ключа в словаре на AVL
 
         const std::string context = "Benchmarks::VerifySearchResults - File: " + fileName
             + "; case mode: " + (mode == CaseMode::Depend ? "Depend" : "NotDepend")

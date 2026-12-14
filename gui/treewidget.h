@@ -44,7 +44,7 @@ private:
                     int& column, double spacing, DynamicArray<QPointF>& positions);
     template <class Operation> void applyTreeInput(const QString& text, Operation operation, bool allowEmpty = false);
     template <class T> void insertValue(const T& value);
-    template <class Tree, class T> void applyTreeOperation(const Tree& selected, const T& value);
+    template <class Tree, class T> void applyTreeOperation(Tree& selected, const T& value);
     template <class T> void extractSubtree(const IBinaryTree<T>& selected, const T& value);
     template <class T> void showOperationTree(const IBinaryTree<T>& result, const QString& title, const QString& emptyMessage = {});
     template <class T> DynamicArray<DisplayNode> readTree(const IBinaryTree<T>& selected);

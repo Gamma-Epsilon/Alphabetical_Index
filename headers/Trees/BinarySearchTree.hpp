@@ -72,7 +72,7 @@ public:
     int GetCount() const override;
     
     const T* Find(const T& item) const override;
-    T* Find(const T& item);
+    T*       Find(const T& item);
 
     /* Извлечение поддерева */
     UniquePtr<IBinaryTree<T>> ExtractSubtree(const T& item) const override;

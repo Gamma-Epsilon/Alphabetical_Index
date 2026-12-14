@@ -30,7 +30,7 @@ Tree<T> Where(const Tree<T>& source, Predicate predicate) {
 
 template <class T, class Operation>
 T Reduce(const IBinaryTree<T>& source, T initial, Operation operation) {
-    UniquePtr<Iterator<T>> iterator = source.GetIterator(TraversalOrder::LeftRootRight); // ЛПК важен в случае, если операция зависит от порядка 
+    UniquePtr<Iterator<T>> iterator = source.GetIterator(TraversalOrder::LeftRootRight); // ЛКП важен в случае, если операция зависит от порядка 
 
     while(iterator->HasNext()) {
         initial = operation(iterator->Next(), initial);

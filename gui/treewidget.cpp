@@ -56,7 +56,7 @@ static QString treeValueText(double value) { return QString::number(value, 'g', 
 static QString treeValueText(const std::string& value) { return QString::fromStdString(value); }
 
 namespace {
-enum class TreeAction { Extract, Map, Where, Reduce };
+enum class TreeAction { Extract, Map, Where, Reduce, Remove };
 enum class TreeRule { Add, Multiply, Prefix, Suffix, Greater, Less, Equal, Contains, Join };
 
 /* Проверяет, что результат сложения или умножения помещается в выбранный тип */
@@ -115,6 +115,7 @@ TreeWidget::TreeWidget(QWidget* parent) : QWidget(parent) {
     treeOperation->addItem(QStringLiteral("Преобразовать (Map)"), static_cast<int>(TreeAction::Map));
     treeOperation->addItem(QStringLiteral("Отфильтровать (Where)"), static_cast<int>(TreeAction::Where));
     treeOperation->addItem(QStringLiteral("Свернуть (Reduce)"), static_cast<int>(TreeAction::Reduce));
+    treeOperation->addItem(QStringLiteral("Удалить узел"), static_cast<int>(TreeAction::Remove));
     operationRule = new QComboBox(this);
     operationRule->setObjectName(QStringLiteral("treeOperationRuleComboBox"));
     operationRule->setAccessibleName(QStringLiteral("Правило операции"));
@@ -262,6 +263,9 @@ void TreeWidget::updateTreeOperationControls() {
         case TreeAction::Extract:
             parameterLabel = QStringLiteral("Значение корня поддерева");
             break;
+        case TreeAction::Remove:
+            parameterLabel = QStringLiteral("Значение удаляемого узла");
+            break;
         case TreeAction::Map:
             if(isString) {
                 addRule(QStringLiteral("Добавить префикс"), TreeRule::Prefix);
@@ -292,7 +296,7 @@ void TreeWidget::updateTreeOperationControls() {
             parameterLabel = QStringLiteral("Начальное значение");
             break;
     }
-    operationRule->setVisible(action != TreeAction::Extract);
+    operationRule->setVisible(action != TreeAction::Extract && action != TreeAction::Remove);
     operationInput->clear();
     operationInput->setPlaceholderText(parameterLabel);
     operationInput->setAccessibleName(parameterLabel);
@@ -303,7 +307,7 @@ void TreeWidget::updateTreeOperationControls() {
 void TreeWidget::executeTreeOperation() {
     if(!operationButton->isEnabled()) return;
     const auto action = static_cast<TreeAction>(treeOperation->currentData().toInt());
-    const bool textParameter = dataType->currentIndex() == 2 && action != TreeAction::Extract;
+    const bool textParameter = dataType->currentIndex() == 2 && action != TreeAction::Extract && action != TreeAction::Remove;
     const QString text = textParameter ? operationInput->text() : operationInput->text().trimmed();
     const bool allowEmpty = textParameter && action == TreeAction::Reduce;
     applyTreeInput(text, [this](const auto& value) {
@@ -382,10 +386,26 @@ void TreeWidget::insertValue(const T& value) {
 
 /* Вызывает операцию над исходным BST или AVL */
 template <class Tree, class T>
-void TreeWidget::applyTreeOperation(const Tree& selected, const T& value) {
+void TreeWidget::applyTreeOperation(Tree& selected, const T& value) {
     const auto action = static_cast<TreeAction>(treeOperation->currentData().toInt());
     const auto rule = static_cast<TreeRule>(operationRule->currentData().toInt());
     switch(action) {
+        case TreeAction::Remove:
+            if(!selected.Remove(value)) {
+                status->setText(QStringLiteral("Узел с таким значением не найден."));
+                return;
+            }
+            nodes = readTree<T>(selected);
+            subtreeRoot = QString{};
+            resultView->scene()->clear();
+            resultText->clear();
+            resultPanel->hide();
+            originalTitle->hide();
+            clearTraversal();
+            operationInput->clear();
+            status->setText(QStringLiteral("Удалён узел: %1").arg(treeValueText(value)));
+            showTree();
+            break;
         case TreeAction::Extract:
             extractSubtree<T>(selected, value);
             break;
