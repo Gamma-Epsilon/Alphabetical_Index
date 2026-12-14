@@ -5,6 +5,7 @@
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
+#include <QFile>
 #include <QFileDialog>
 #include <QHeaderView>
 #include <QIntValidator>
@@ -12,6 +13,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QLocale>
+#include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QProgressBar>
@@ -23,6 +25,7 @@
 #include <QStringList>
 #include <QTableWidget>
 #include <QThread>
+#include <QTextStream>
 #include <QUrl>
 #include <QVariant>
 
@@ -85,6 +88,24 @@ MainWindow::MainWindow(QWidget *parent)
     ui->bucketCountInput->setValidator(new QIntValidator(1, std::numeric_limits<int>::max(), ui->bucketCountInput));
     connect(ui->splitButton, &QPushButton::clicked, this, &MainWindow::onSplitButtonClicked);
     connect(ui->inputText, &QPlainTextEdit::textChanged, this, &MainWindow::invalidatePagination);
+    connect(ui->selectTextFileButton, &QPushButton::clicked, this, [this]() {
+        const QString filePath = QFileDialog::getOpenFileName(this, QStringLiteral("Выбрать текстовый файл"),
+            QString{}, QStringLiteral("Текстовые файлы (*.txt)")); // Путь выбранного файла
+        if(filePath.isEmpty()) return;
+        QFile file(filePath); // Текстовый файл для чтения
+        if(!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            QMessageBox::warning(this, QStringLiteral("Ошибка чтения файла"), file.errorString());
+            return;
+        }
+        QTextStream stream(&file); // Чтение текста в UTF-8 с поддержкой BOM
+        stream.setEncoding(QStringConverter::Utf8);
+        const QString text = stream.readAll(); // Полное содержимое файла
+        if(stream.status() != QTextStream::Ok || file.error() != QFileDevice::NoError) {
+            QMessageBox::warning(this, QStringLiteral("Ошибка чтения файла"), QStringLiteral("Не удалось прочитать текстовый файл."));
+            return;
+        }
+        ui->inputText->setPlainText(text);
+    });
     connect(ui->pageSizeSpinBox, &QSpinBox::valueChanged, this, &MainWindow::invalidatePagination);
     connect(ui->pageUnitComboBox, &QComboBox::currentIndexChanged, this, &MainWindow::invalidatePagination);
     connect(ui->buildIndexesButton, &QPushButton::clicked, this, &MainWindow::buildIndexes);

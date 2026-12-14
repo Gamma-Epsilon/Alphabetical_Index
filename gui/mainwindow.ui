@@ -162,7 +162,18 @@
       <widget class="QWidget" name="indexPage">
         <layout class="QGridLayout" name="mainLayout" rowstretch="1,0,2" columnstretch="1,1">
          <item row="0" column="0" colspan="2">
-          <widget class="QPlainTextEdit" name="inputText"/>
+          <layout class="QVBoxLayout" name="textInputLayout">
+           <item alignment="Qt::AlignRight">
+            <widget class="QPushButton" name="selectTextFileButton">
+             <property name="text">
+              <string>Выбрать текстовый файл</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPlainTextEdit" name="inputText"/>
+           </item>
+          </layout>
          </item>
          <item row="1" column="0">
           <layout class="QFormLayout" name="paginationSettingsLayout">
