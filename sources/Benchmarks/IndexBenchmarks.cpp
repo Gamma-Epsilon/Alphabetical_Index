@@ -18,7 +18,7 @@
 #include <utility>
 
 #include "../../headers/Benchmarks/IndexBenchmarks.hpp"
-#include "../../headers/AlphabeticalIndex.hpp"
+#include "../../headers/Index/TextPreparation.hpp"
 #include "../../headers/Exceptions.hpp"
 
 static BenchmarkSettings   benchmarkSettings; // Настройки следующего запуска

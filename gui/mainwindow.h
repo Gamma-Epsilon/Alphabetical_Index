@@ -5,7 +5,7 @@
 
 #include <variant>
 
-#include "AlphabeticalIndex.hpp"
+#include "Index/BuildIndex.hpp"
 #include "Benchmarks/IndexBenchmarks.hpp"
 #include "Benchmarks/TreeBenchmarks.hpp"
 

@@ -20,7 +20,7 @@
 #include "Dictionary/HashDictionary.hpp"
 #include "Dictionary/TreeDictionary.hpp"
 
-#include "AlphabeticalIndex.hpp"
+#include "Index/BuildIndex.hpp"
 
 #include "Trees/BinarySearchTree.hpp"
 #include "Trees/AvlTree.hpp"

@@ -15,7 +15,8 @@ qt_add_executable(alphabetical_index_gui
     gui/window.qrc
     gui/treewidget.h
     gui/treewidget.cpp
-    sources/AlphabeticalIndex.cpp
+    sources/Index/TextPreparation.cpp
+    sources/Index/BuildIndex.cpp
     sources/Benchmarks/IndexBenchmarks.cpp
     sources/Benchmarks/TreeBenchmarks.cpp
 )
