@@ -1,7 +1,9 @@
 #ifndef AVL_TREE_HPP
 #define AVL_TREE_HPP
 
-#include "BinarySearchTree.hpp"
+#include "IBinaryTree.hpp"
+#include "../Pointers/UniquePtr.hpp"
+#include "../BaseSequences/ISequence.hpp"
 
 template <class T>
 class AvlTree : public IBinaryTree<T> {
@@ -16,6 +18,19 @@ private:
         Node(const Node& other);
     };
 
+    UniquePtr<Node> root;
+    int count = 0;
+
+    /* Вспомогательные рекурсивные операции */
+    bool InsertNode(UniquePtr<Node>& node, const T& item);
+    bool RemoveNode(UniquePtr<Node>& node, const T& item);
+    UniquePtr<Node> ExtractMin(UniquePtr<Node>& node);
+
+    Node* FindNode(const T& item) const;
+
+    /* Операции с поддеревом */
+    int  CountNodes(const Node* node) const;
+
     /* Высота и баланс узла */
     int  GetHeight(const Node* node) const;
     void UpdateHeight(Node& node);
@@ -26,7 +41,7 @@ private:
     void RotateRight(UniquePtr<Node>& node);
 
     /* Балансировка после изменения поддерева */
-    void Rebalance(UniquePtr<Node>& node) override;
+    void Rebalance(UniquePtr<Node>& node);
 
 public:
     /* Конструкторы */
@@ -35,15 +50,27 @@ public:
     AvlTree(const ISequence<T>& items);
 
     /* Копирование */
-    AvlTree(const AvlTree<T>& other)               = default;
-    AvlTree<T>& operator=(const AvlTree<T>& other) = default;
+    AvlTree(const AvlTree<T>& other);
+    AvlTree<T>& operator=(const AvlTree<T>& other);
 
     /* Перемещение */
-    AvlTree(AvlTree<T>&& other)               noexcept = default;
-    AvlTree<T>& operator=(AvlTree<T>&& other) noexcept = default;
+    AvlTree(AvlTree<T>&& other) noexcept;
+    AvlTree<T>& operator=(AvlTree<T>&& other) noexcept;
+
+    /* Операции */
+    bool Insert(const T& item) override;
+    bool Remove(const T& item) override;
+
+    int GetCount() const override;
+
+    const T* Find(const T& item) const override;
+    T* Find(const T& item);
 
     /* Извлечение поддерева */
     UniquePtr<IBinaryTree<T>> ExtractSubtree(const T& item) const override;
+
+    /* Итераторы для обхода */
+    UniquePtr<Iterator<T>> GetIterator(TraversalOrder order) const override;
 };
 
 #include "../../sources/Trees/AvlTree.tpp"

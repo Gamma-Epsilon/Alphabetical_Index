@@ -17,11 +17,11 @@ template <class T, class Node>
 class BFSTreeIterator : public Iterator<T> { // O(n) - обход. Память пропорциональна ширине дерева
 private:
     /* Очередь узлов, ожидающих выдачи */
-    LinkedList<Node*> queue;
+    LinkedList<const Node*> queue;
 
 public:
     /* Конструктор */
-    BFSTreeIterator(const BinarySearchTree<T>& source);
+    BFSTreeIterator(const Node* root);
 
     /* Операции */
     bool HasNext()  const override;

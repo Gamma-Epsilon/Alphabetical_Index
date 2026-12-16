@@ -6,14 +6,6 @@
 #include "../BaseSequences/ISequence.hpp"
 
 
-/* Предварительное объявление */
-template <class T>
-class DFSTreeIterator;
-
-template <class T>
-class BFSTreeIterator;
-
-
 template <class T> 
 class BinarySearchTree : public IBinaryTree<T> {
 private:
@@ -36,7 +28,7 @@ private:
     Node* FindNode(const T& item) const; // Для изменяющегося дерева (в Dictionary)
 
     int CountNodes(const Node* node) const;
-    void CopySubtreeTo(const T& item, BinarySearchTree<T>& result) const;
+    
 public: 
 
     /* Конструктор */

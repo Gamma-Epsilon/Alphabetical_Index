@@ -7,7 +7,7 @@
 
 /* Конструктор */
 template <class T, class Node>
-DFSTreeIterator<T, Node>::DFSTreeIterator(const BinarySearchTree<T>& source, TraversalOrder order) {
+DFSTreeIterator<T, Node>::DFSTreeIterator(const Node* root, TraversalOrder order) {
     switch(order) {
         case TraversalOrder::LeftRootRight: // ЛКП
             actions[0] = Action::GoToLeftChild;
@@ -49,7 +49,7 @@ DFSTreeIterator<T, Node>::DFSTreeIterator(const BinarySearchTree<T>& source, Tra
             throw InvalidArgument("DFSTreeIterator - invalid traversal order");
     }
 
-    if(source.root) stack.Append(Frame{source.root.get(), 0});
+    if(root) stack.Append(Frame{root, 0});
     GoDeeper();
 }
 
@@ -69,10 +69,10 @@ void DFSTreeIterator<T, Node>::GoDeeper() {
     */
 
     /* 
-    nextStep: 
-    0 — пойти налево.
-    1 — подготовить значение самого узла к выдаче.
-    2 — пойти направо.
+    nextStep:
+    0 — выполнить первое действие обхода
+    1 — выполнить второе действие обхода
+    2 — выполнить третье действие обхода
     3 — снять запись узла со стека
     */
 
@@ -112,7 +112,7 @@ void DFSTreeIterator<T, Node>::GoDeeper() {
 
 /* Проверка наличия следующего узла */
 template <class T, class Node>
-bool DFSTreeIterator<T>::HasNext() const {
+bool DFSTreeIterator<T, Node>::HasNext() const {
     return nextNode != nullptr; 
 }
 

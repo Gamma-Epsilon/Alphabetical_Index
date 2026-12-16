@@ -3,7 +3,7 @@
 
 #include "Iterator.hpp"
 #include "../BaseSequences/DynamicArray.hpp"
-#include "../Trees/BinarySearchTree.hpp"
+#include "../Trees/IBinaryTree.hpp"
 
 
 /* DFS обход */
@@ -37,7 +37,7 @@ private:
 
 public: 
     /* Конструктор */
-    DFSTreeIterator(const BinarySearchTree<T>& source, TraversalOrder order);
+    DFSTreeIterator(const Node* root, TraversalOrder order);
 
     /* Операции */
     bool HasNext()  const override; 

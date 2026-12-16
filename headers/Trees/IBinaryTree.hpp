@@ -24,7 +24,7 @@ public:
 
         INode(const T& item);
         
-        ~INode() = default;
+        virtual ~INode() = 0;
     };
 
     virtual ~IBinaryTree() = default; 
@@ -42,5 +42,7 @@ public:
     virtual UniquePtr<Iterator<T>> GetIterator(TraversalOrder order) const = 0; 
 
 };
+
+#include "../../sources/Trees/IBinaryTree.tpp"
 
 #endif /* I_BINARY_TREE_HPP */

@@ -12,10 +12,13 @@
 
 /* Конструкторы узла */
 template <class T>
-BinarySearchTree<T>::Node::Node(const T& item) : item(item), left(nullptr), right(nullptr) {}
+BinarySearchTree<T>::Node::Node(const T& item) : IBinaryTree<T>::INode(item) {}
 
+/* Рекурсивное копирование узла и его потомков */
 template <class T> 
-BinarySearchTree<T>::Node::Node(const Node& other) : item(other.item), left(other.left ? new Node(*other.left) : nullptr), right(other.right ? new Node(*other.right) : nullptr), height(other.height) {}
+BinarySearchTree<T>::Node::Node(const Node& other) : IBinaryTree<T>::INode(other.item), 
+                                                    left(other.left ? new Node(*other.left) : nullptr), 
+                                                    right(other.right ? new Node(*other.right) : nullptr) {}
 // *other.left - передаем ссылку на левый узел
 
 
@@ -127,50 +130,49 @@ bool BinarySearchTree<T>::InsertNode(UniquePtr<Node>& node, const T& item) {
         return true;
     }
 
-    bool inserted;
-    if(item < node->item)      inserted = InsertNode(node->left, item);
-    else if(node->item < item) inserted = InsertNode(node->right, item);
-    else return false;
+    if(item < node->item) return InsertNode(node->left, item);
+    if(node->item < item) return InsertNode(node->right, item);
 
-    if(inserted) Rebalance(node); 
-    return inserted;
+    return false;
 }
 
-template <class T> 
+/* Рекурсивное удаление элемента */
+template <class T>
 bool BinarySearchTree<T>::RemoveNode(UniquePtr<Node>& node, const T& item) {
-    if(!node) return false; 
-    if(item < node->item) {
-        if(!RemoveNode(node->left, item))  return false;
-    } else if(node->item < item) {
-        if(!RemoveNode(node->right, item)) return false;
-    } else {
-        UniquePtr<Node> removed = std::move(node);
+    if(!node) return false;
 
-        if(!removed->left) {
-            node = std::move(removed->right);
-        } else if(!removed->right) {
-            node = std::move(removed->left);
-        } else {
-            UniquePtr<Node> successor = ExtractMin(removed->right);
+    if(item < node->item) return RemoveNode(node->left, item);
+    if(node->item < item) return RemoveNode(node->right, item);
 
-            successor->left  = std::move(removed->left);
-            successor->right = std::move(removed->right);
+    UniquePtr<Node> removed = std::move(node);
 
-            node = std::move(successor);
-        }
-    } // else
+    /* Нет левого потомка */
+    if(!removed->left) {
+        node = std::move(removed->right);
+    }
 
-    if(node) Rebalance(node);
+    /* Нет правого потомка */
+    else if(!removed->right) {
+        node = std::move(removed->left);
+    }
+
+    /* Есть оба потомка */
+    else {
+        UniquePtr<Node> successor = ExtractMin(removed->right);
+
+        successor->left  = std::move(removed->left);
+        successor->right = std::move(removed->right);
+
+        node = std::move(successor);
+    }
+
     return true;
 }
 
+/* Извлечение минимального узла поддерева */
 template <class T>
 UniquePtr<typename BinarySearchTree<T>::Node> BinarySearchTree<T>::ExtractMin(UniquePtr<Node>& node) {
-    if(node->left) {
-        UniquePtr<Node> minimum = ExtractMin(node->left);
-        Rebalance(node);
-        return minimum;
-    }
+    if(node->left) return ExtractMin(node->left);
 
     UniquePtr<Node> minimum = std::move(node);
     node = std::move(minimum->right);
@@ -178,23 +180,18 @@ UniquePtr<typename BinarySearchTree<T>::Node> BinarySearchTree<T>::ExtractMin(Un
     return minimum;
 }
 
-/* Выносим копирование в одно место */
-template <class T>
-void BinarySearchTree<T>::CopySubtreeTo(const T& item, BinarySearchTree<T>& result) const {
-    const Node* node = FindNode(item); 
-    if(node == nullptr) throw InvalidArgument("ExtractSubtree - root value not found");
-
-    int subtreeCount = CountNodes(node); 
-
-    result.root.reset(new Node(*node));
-    result.count = subtreeCount;
-}
 
 /* Возвращаем копию поддерева BST */
 template <class T> 
 UniquePtr<IBinaryTree<T>> BinarySearchTree<T>::ExtractSubtree(const T& item) const {
     UniquePtr<BinarySearchTree<T>> result(new BinarySearchTree<T>());
-    CopySubtreeTo(item, *result);
+    
+    const Node* node = FindNode(item); 
+    if(node == nullptr) throw InvalidArgument("ExtractSubtree - root value not found");
+
+    result->root.reset(new Node(*node));
+    result->count = CountNodes(node); ;
+
     return UniquePtr<IBinaryTree<T>>(result.release());
 }
 
@@ -208,7 +205,8 @@ int BinarySearchTree<T>::CountNodes(const Node* node) const {
 /* Выбирает итератор для заданного обхода */
 template <class T> 
 UniquePtr<Iterator<T>> BinarySearchTree<T>::GetIterator(TraversalOrder order) const {
-    if(order == TraversalOrder::LevelOrder) return UniquePtr<Iterator<T>>(new BFSTreeIterator<T>(*this));
+    if(order == TraversalOrder::LevelOrder) return UniquePtr<Iterator<T>>(new BFSTreeIterator<T, Node>(root.get()));
+    
     return UniquePtr<Iterator<T>>(new DFSTreeIterator<T, Node>(root.get(), order));
 }
 

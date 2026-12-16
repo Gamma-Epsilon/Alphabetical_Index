@@ -7,8 +7,8 @@
 
 /* Конструктор помещает корень непустого дерева в очередь */
 template <class T, class Node>
-BFSTreeIterator<T, Node>::BFSTreeIterator(const BinarySearchTree<T>& source) {
-    if(source.root) queue.Append(source.root.get());
+BFSTreeIterator<T, Node>::BFSTreeIterator(const Node* root) {
+    if(root) queue.Append(root);
 }
 
 

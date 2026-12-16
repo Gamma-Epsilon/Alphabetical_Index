@@ -372,9 +372,9 @@ int TreeWidget::readNodes(DynamicArray<DisplayNode>& nodes, const DynamicArray<T
 /* Вставляет значение и показывает готовое дерево */
 template <class T>
 void TreeWidget::insertValue(const T& value) {
-    BinarySearchTree<T>& selected = treeType->currentIndex() == 0
-        ? std::get<BinarySearchTree<T>>(tree)
-        : std::get<AvlTree<T>>(tree); // Выбранное дерево
+    IBinaryTree<T>& selected = treeType->currentIndex() == 0
+        ? static_cast<IBinaryTree<T>&>(std::get<BinarySearchTree<T>>(tree))
+        : static_cast<IBinaryTree<T>&>(std::get<AvlTree<T>>(tree));
     if(!selected.Insert(value)) { status->setText(QStringLiteral("Значение уже есть в дереве.")); return; }
     nodes = readTree<T>(selected);
     operationButton->setEnabled(true);
@@ -517,9 +517,9 @@ void TreeWidget::showTraversal() {
 /* Показывает значения существующего итератора слева направо */
 template <class T>
 void TreeWidget::drawTraversal() {
-    const BinarySearchTree<T>& selected = treeType->currentIndex() == 0
-        ? std::get<BinarySearchTree<T>>(tree)
-        : std::get<AvlTree<T>>(tree); // Выбранное дерево
+    const IBinaryTree<T>& selected = treeType->currentIndex() == 0
+        ? static_cast<const IBinaryTree<T>&>(std::get<BinarySearchTree<T>>(tree))
+        : static_cast<const IBinaryTree<T>&>(std::get<AvlTree<T>>(tree));
     const TraversalOrder order = traversalMethod->currentData().toBool()
         ? TraversalOrder::LevelOrder
         : static_cast<TraversalOrder>(traversalType->currentData().toInt());
