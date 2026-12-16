@@ -11,17 +11,9 @@
 #include "../../headers/Exceptions.hpp"
 
 
-/* Конструкторы узла */
-template <class T> 
-AvlTree<T>::Node::Node(const T& item) : IBinaryTree<T>::INode(item) {}
-
-/* Рекурсивное копирование узла и его потомков */
+/* Конструктор узла */
 template <class T>
-AvlTree<T>::Node::Node(const Node& other)
-    : IBinaryTree<T>::INode(other.item),
-      left(other.left ? new Node(*other.left) : nullptr),
-      right(other.right ? new Node(*other.right) : nullptr),
-      height(other.height) {}
+AvlTree<T>::Node::Node(const T& item) : IBinaryTree<T>::template BaseNode<Node>(item) {}
 
 
 /* Создание дерева с одним узлом */
