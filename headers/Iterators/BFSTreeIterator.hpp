@@ -3,7 +3,6 @@
 
 #include "Iterator.hpp"
 #include "../BaseSequences/LinkedList.hpp"
-#include "../Trees/BinarySearchTree.hpp"
 
 /* 
 В BFS первый узел очереди уже готов к выдаче. 

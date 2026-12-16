@@ -2,7 +2,9 @@
 #define ARRAY_ITERATOR_HPP
 
 #include "Iterator.hpp"
-#include "../BaseSequences/DynamicArray.hpp"
+
+template <class T>
+class DynamicArray;
 
 template <class T>
 class ArrayIterator : public Iterator<T> {
