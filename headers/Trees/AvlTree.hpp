@@ -23,8 +23,8 @@ private:
 public:
     /* Конструкторы */
     AvlTree() = default;
-    explicit AvlTree(const T& item);
-    explicit AvlTree(const ISequence<T>& items);
+    AvlTree(const T& item);
+    AvlTree(const ISequence<T>& items);
 
     /* Копирование */
     AvlTree(const AvlTree<T>& other)               = default;

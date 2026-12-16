@@ -17,19 +17,6 @@ class BFSTreeIterator;
 template <class T> 
 class BinarySearchTree : public IBinaryTree<T> {
 protected: 
-    /* Узел дерева */
-    struct Node {
-        T item; 
-        UniquePtr<Node> left; 
-        UniquePtr<Node> right; 
-        int height = 1;  // Высота считается в узлах. Обновляется в AVL
-
-        /* Конструктор */
-        Node(const T& item); 
-
-        /* Копирование */
-        Node(const Node& other);
-    };
 
     virtual void Rebalance(UniquePtr<Node>& node);  // Для AVL
 
