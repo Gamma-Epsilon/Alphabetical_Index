@@ -68,9 +68,6 @@ BinarySearchTree<T>& BinarySearchTree<T>::operator=(BinarySearchTree<T>&& other)
 
 /* Операции */
 template <class T>
-void BinarySearchTree<T>::Rebalance(UniquePtr<Node>&) {}
-
-template <class T>
 int BinarySearchTree<T>::GetCount() const {
     return count;
 }
@@ -212,7 +209,7 @@ int BinarySearchTree<T>::CountNodes(const Node* node) const {
 template <class T> 
 UniquePtr<Iterator<T>> BinarySearchTree<T>::GetIterator(TraversalOrder order) const {
     if(order == TraversalOrder::LevelOrder) return UniquePtr<Iterator<T>>(new BFSTreeIterator<T>(*this));
-    return UniquePtr<Iterator<T>>(new DFSTreeIterator<T>(*this, order));
+    return UniquePtr<Iterator<T>>(new DFSTreeIterator<T, Node>(root.get(), order));
 }
 
 

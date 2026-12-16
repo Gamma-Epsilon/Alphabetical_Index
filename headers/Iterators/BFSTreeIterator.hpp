@@ -13,11 +13,9 @@ Next() забирает его, добавляет в конец сначала 
 
 
 /* BFS обход */
-template <class T>
+template <class T, class Node>
 class BFSTreeIterator : public Iterator<T> { // O(n) - обход. Память пропорциональна ширине дерева
 private:
-    using Node = typename BinarySearchTree<T>::Node;
-
     /* Очередь узлов, ожидающих выдачи */
     LinkedList<Node*> queue;
 

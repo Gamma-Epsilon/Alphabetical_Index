@@ -6,8 +6,8 @@
 
 
 /* Конструктор */
-template <class T>
-DFSTreeIterator<T>::DFSTreeIterator(const BinarySearchTree<T>& source, TraversalOrder order) {
+template <class T, class Node>
+DFSTreeIterator<T, Node>::DFSTreeIterator(const BinarySearchTree<T>& source, TraversalOrder order) {
     switch(order) {
         case TraversalOrder::LeftRootRight: // ЛКП
             actions[0] = Action::GoToLeftChild;
@@ -55,8 +55,8 @@ DFSTreeIterator<T>::DFSTreeIterator(const BinarySearchTree<T>& source, Traversal
 
 
 /* Подготовка следующего узла к выдаче */
-template <class T>
-void DFSTreeIterator<T>::GoDeeper() {
+template <class T, class Node>
+void DFSTreeIterator<T, Node>::GoDeeper() {
     /* Ищет один узел, значение которого должен вернуть следующий Next */
     /* Стек позволяет продолжить обход с того же места после остановки фун-ии */
 
@@ -111,15 +111,15 @@ void DFSTreeIterator<T>::GoDeeper() {
 
 
 /* Проверка наличия следующего узла */
-template <class T> 
+template <class T, class Node>
 bool DFSTreeIterator<T>::HasNext() const {
     return nextNode != nullptr; 
 }
 
 
 /* Выдача следующего узла */
-template <class T> 
-const T& DFSTreeIterator<T>::Next() {
+template <class T, class Node>
+const T& DFSTreeIterator<T, Node>::Next() {
     if(!HasNext()) throw IteratorDoesNotHaveNext("DFSTreeIterator - no next element");
 
     const T& item = nextNode->item;

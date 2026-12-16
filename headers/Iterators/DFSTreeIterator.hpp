@@ -7,11 +7,9 @@
 
 
 /* DFS обход */
-template <class T> 
+template <class T, class Node> 
 class DFSTreeIterator : public Iterator<T> {   // O(n) - обход. O(h) - память для BST, O(logn) -  память для AVL (сколько записей хранят на стеке)
 private: 
-    using Node = typename BinarySearchTree<T>::Node;
-
     /* Действия при обходе узла */
     enum class Action {
         GoToLeftChild,           // Положить левого потомка в стек

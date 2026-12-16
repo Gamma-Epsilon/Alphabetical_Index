@@ -16,15 +16,14 @@ class BFSTreeIterator;
 
 template <class T> 
 class BinarySearchTree : public IBinaryTree<T> {
-protected: 
-
-    virtual void Rebalance(UniquePtr<Node>& node);  // Для AVL
-
-    void CopySubtreeTo(const T& item, BinarySearchTree<T>& result) const;
-
 private:
-    friend class DFSTreeIterator<T>; // Для возможности воспользоваться Node
-    friend class BFSTreeIterator<T>; // Для доступа к Node и корню
+    struct Node : IBinaryTree<T>::INode {
+        UniquePtr<Node> left; 
+        UniquePtr<Node> right;
+
+        Node(const T& item);
+        Node(const Node& other);
+    };
     
     UniquePtr<Node> root; 
     int count = 0; 
@@ -37,6 +36,7 @@ private:
     Node* FindNode(const T& item) const; // Для изменяющегося дерева (в Dictionary)
 
     int CountNodes(const Node* node) const;
+    void CopySubtreeTo(const T& item, BinarySearchTree<T>& result) const;
 public: 
 
     /* Конструктор */

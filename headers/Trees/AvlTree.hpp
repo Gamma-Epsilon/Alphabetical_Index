@@ -4,9 +4,17 @@
 #include "BinarySearchTree.hpp"
 
 template <class T>
-class AvlTree : public BinarySearchTree<T> {
+class AvlTree : public IBinaryTree<T> {
 private:
-    using Node = typename BinarySearchTree<T>::Node;
+    struct Node : IBinaryTree<T>::INode {
+        UniquePtr<Node> left; 
+        UniquePtr<Node> right;
+
+        int height = 1;
+
+        Node(const T& item);
+        Node(const Node& other);
+    };
 
     /* Высота и баланс узла */
     int  GetHeight(const Node* node) const;

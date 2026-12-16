@@ -18,7 +18,14 @@ enum class TraversalOrder {
 template <class T> 
 class IBinaryTree {
 public:
-    ;
+    /* Общая часть узла */
+    struct INode {
+        T item; 
+
+        INode(const T& item);
+        
+        ~INode() = default;
+    };
 
     virtual ~IBinaryTree() = default; 
 

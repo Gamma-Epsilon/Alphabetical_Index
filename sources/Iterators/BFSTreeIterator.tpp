@@ -6,22 +6,22 @@
 
 
 /* Конструктор помещает корень непустого дерева в очередь */
-template <class T>
-BFSTreeIterator<T>::BFSTreeIterator(const BinarySearchTree<T>& source) {
+template <class T, class Node>
+BFSTreeIterator<T, Node>::BFSTreeIterator(const BinarySearchTree<T>& source) {
     if(source.root) queue.Append(source.root.get());
 }
 
 
 /* Проверка наличия следующего узла */
-template <class T>
-bool BFSTreeIterator<T>::HasNext() const {
+template <class T, class Node>
+bool BFSTreeIterator<T, Node>::HasNext() const {
     return queue.GetLength() > 0;
 }
 
 
 /* Выдача следующего узла и добавление его потомков в очередь */
-template <class T>
-const T& BFSTreeIterator<T>::Next() {
+template <class T, class Node>
+const T& BFSTreeIterator<T, Node>::Next() {
     if(!HasNext()) throw IteratorDoesNotHaveNext("BFSTreeIterator - no next element");
 
     const Node* node = queue.GetFirst();
