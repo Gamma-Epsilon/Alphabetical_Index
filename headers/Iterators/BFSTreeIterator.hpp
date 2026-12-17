@@ -3,6 +3,7 @@
 
 #include "Iterator.hpp"
 #include "../BaseSequences/LinkedList.hpp"
+#include "../Trees/IBinaryTree.hpp"
 
 /* 
 В BFS первый узел очереди уже готов к выдаче. 
@@ -12,15 +13,15 @@ Next() забирает его, добавляет в конец сначала 
 
 
 /* BFS обход */
-template <class T, class Node>
+template <class T>
 class BFSTreeIterator : public Iterator<T> { // O(n) - обход. Память пропорциональна ширине дерева
 private:
     /* Очередь узлов, ожидающих выдачи */
-    LinkedList<const Node*> queue;
+    LinkedList<const typename IBinaryTree<T>::INode*> queue;
 
 public:
     /* Конструктор */
-    BFSTreeIterator(const Node* root);
+    BFSTreeIterator(const typename IBinaryTree<T>::INode* root);
 
     /* Операции */
     bool HasNext()  const override;

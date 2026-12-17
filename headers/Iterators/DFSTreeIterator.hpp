@@ -7,7 +7,7 @@
 
 
 /* DFS обход */
-template <class T, class Node> 
+template <class T> 
 class DFSTreeIterator : public Iterator<T> {   // O(n) - обход. O(h) - память для BST, O(logn) -  память для AVL (сколько записей хранят на стеке)
 private: 
     /* Действия при обходе узла */
@@ -19,8 +19,8 @@ private:
 
     /* Узел и номер его следующего действия */
     struct Frame {
-        const Node* node; 
-        int nextStep;     // С какого действия начать после возврата к этому frame
+        const typename IBinaryTree<T>::INode* node; 
+        int nextStep; // С какого действия начать после возврата к этому frame
     };
 
     /* Путь по дереву */
@@ -30,14 +30,14 @@ private:
     Action actions[3]; 
 
     /* Узел, значение которого вернет следующий Next */
-    const Node* nextNode = nullptr;
+    const typename IBinaryTree<T>::INode* nextNode = nullptr;
 
     /* Подготовка следующего узла в порядке обхода */
     void GoDeeper();
 
 public: 
     /* Конструктор */
-    DFSTreeIterator(const Node* root, TraversalOrder order);
+    DFSTreeIterator(const typename IBinaryTree<T>::INode* root, TraversalOrder order);
 
     /* Операции */
     bool HasNext()  const override; 

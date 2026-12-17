@@ -9,9 +9,21 @@
 template <class T> 
 class BinarySearchTree : public IBinaryTree<T> {
 private:
-    struct Node : IBinaryTree<T>::template BaseNode<Node> { // Сообщаем компилятору, что BaseNode - шаблон
+    struct Node : IBinaryTree<T>::INode { 
+        T item; 
+
+        UniquePtr<Node> left; 
+        UniquePtr<Node> right; 
+
         Node(const T& item);
-        Node(const Node& other) = default;
+        Node(const Node& other);
+
+        /* Получение значения */
+        const T& GetItem() const override; 
+
+        /* Получение потомков */
+        const Node* GetLeft()  const override; 
+        const Node* GetRight() const override;
     };
     
     UniquePtr<Node> root; 

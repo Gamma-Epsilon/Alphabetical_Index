@@ -6,31 +6,31 @@
 
 
 /* Конструктор помещает корень непустого дерева в очередь */
-template <class T, class Node>
-BFSTreeIterator<T, Node>::BFSTreeIterator(const Node* root) {
+template <class T>
+BFSTreeIterator<T>::BFSTreeIterator(const typename IBinaryTree<T>::INode* root) {
     if(root) queue.Append(root);
 }
 
 
 /* Проверка наличия следующего узла */
-template <class T, class Node>
-bool BFSTreeIterator<T, Node>::HasNext() const {
+template <class T>
+bool BFSTreeIterator<T>::HasNext() const {
     return queue.GetLength() > 0;
 }
 
 
 /* Выдача следующего узла и добавление его потомков в очередь */
-template <class T, class Node>
-const T& BFSTreeIterator<T, Node>::Next() {
+template <class T>
+const T& BFSTreeIterator<T>::Next() {
     if(!HasNext()) throw IteratorDoesNotHaveNext("BFSTreeIterator - no next element");
 
-    const Node* node = queue.GetFirst();
+    const typename IBinaryTree<T>::INode* node = queue.GetFirst();
     queue.RemoveAt(0);
 
     /* Добавляем потомков слева направо */
-    if(node->left)  queue.Append(node->left.get());
-    if(node->right) queue.Append(node->right.get());
-    return node->item;
+    if(node->GetLeft())  queue.Append(node->GetLeft());
+    if(node->GetRight()) queue.Append(node->GetRight());
+    return node->GetItem();
 }
 
 #endif /* BFS_TREE_ITERATOR_TPP */

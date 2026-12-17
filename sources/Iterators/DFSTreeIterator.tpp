@@ -6,8 +6,8 @@
 
 
 /* Конструктор */
-template <class T, class Node>
-DFSTreeIterator<T, Node>::DFSTreeIterator(const Node* root, TraversalOrder order) {
+template <class T>
+DFSTreeIterator<T>::DFSTreeIterator(const typename IBinaryTree<T>::INode* root, TraversalOrder order) {
     switch(order) {
         case TraversalOrder::LeftRootRight: // ЛКП
             actions[0] = Action::GoToLeftChild;
@@ -55,8 +55,8 @@ DFSTreeIterator<T, Node>::DFSTreeIterator(const Node* root, TraversalOrder order
 
 
 /* Подготовка следующего узла к выдаче */
-template <class T, class Node>
-void DFSTreeIterator<T, Node>::GoDeeper() {
+template <class T>
+void DFSTreeIterator<T>::GoDeeper() {
     /* Ищет один узел, значение которого должен вернуть следующий Next */
     /* Стек позволяет продолжить обход с того же места после остановки фун-ии */
 
@@ -96,7 +96,7 @@ void DFSTreeIterator<T, Node>::GoDeeper() {
         }
 
         /* Переход к потомкам */
-        const Node* child = (action == Action::GoToLeftChild ? frame.node->left.get() : frame.node->right.get());
+        const typename IBinaryTree<T>::INode* child = (action == Action::GoToLeftChild ? frame.node->GetLeft() : frame.node->GetRight());
 
         if(child != nullptr) stack.Append(Frame{child, 0});
 
@@ -111,18 +111,18 @@ void DFSTreeIterator<T, Node>::GoDeeper() {
 
 
 /* Проверка наличия следующего узла */
-template <class T, class Node>
-bool DFSTreeIterator<T, Node>::HasNext() const {
+template <class T>
+bool DFSTreeIterator<T>::HasNext() const {
     return nextNode != nullptr; 
 }
 
 
 /* Выдача следующего узла */
-template <class T, class Node>
-const T& DFSTreeIterator<T, Node>::Next() {
+template <class T>
+const T& DFSTreeIterator<T>::Next() {
     if(!HasNext()) throw IteratorDoesNotHaveNext("DFSTreeIterator - no next element");
 
-    const T& item = nextNode->item;
+    const T& item = nextNode->GetItem();
     GoDeeper();
     return item;
 }

@@ -17,27 +17,20 @@ enum class TraversalOrder {
 
 template <class T> 
 class IBinaryTree {
-protected:
-    /* Общая часть узла (шаблон CRTP) */
-    template <class NodeType>
-    struct BaseNode {
-        T item; 
+public:
+    /* Общая часть узла (интерфейс) */
+    struct INode {
+        virtual ~INode() = default; 
 
-        UniquePtr<NodeType> left; 
-        UniquePtr<NodeType> right; 
+        /* Получение значения */
+        virtual const T& GetItem() const = 0; 
 
-    protected:
-        /* Конструктор */
-        BaseNode(const T& item);
-        
-        /* Копирование */
-        BaseNode(const BaseNode& other);
-
-        /* Деструктор */
-        ~BaseNode() = default;
+        /* Получение потомков */
+        virtual const INode* GetLeft()  const = 0; 
+        virtual const INode* GetRight() const = 0;
     };
 
-public:
+    /* Деструктор */
     virtual ~IBinaryTree() = default; 
 
     /* Операции */
@@ -54,6 +47,5 @@ public:
 
 };
 
-#include "../../sources/Trees/IBinaryTree.tpp"
 
 #endif /* I_BINARY_TREE_HPP */

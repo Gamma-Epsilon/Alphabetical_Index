@@ -12,7 +12,32 @@
 
 /* Конструктор узла */
 template <class T> 
-BinarySearchTree<T>::Node::Node(const T& item) : IBinaryTree<T>::template BaseNode<Node>(item) {}
+BinarySearchTree<T>::Node::Node(const T& item) : item(item) {}
+
+/* Рекурсивное копирование узла и его потомков */
+template <class T>
+BinarySearchTree<T>::Node::Node(const Node& other)
+    : item(other.item),
+      left(other.left ? new Node(*other.left) : nullptr),
+      right(other.right ? new Node(*other.right) : nullptr) {}
+
+/* Получение значения узла */
+template <class T>
+const T& BinarySearchTree<T>::Node::GetItem() const {
+    return item;
+}
+
+/* Получение левого потомка */
+template <class T>
+const typename BinarySearchTree<T>::Node* BinarySearchTree<T>::Node::GetLeft() const {
+    return left.get();
+}
+
+/* Получение правого потомка */
+template <class T>
+const typename BinarySearchTree<T>::Node* BinarySearchTree<T>::Node::GetRight() const {
+    return right.get();
+}
 
 
 /* Конструкторы дерева */
@@ -198,9 +223,9 @@ int BinarySearchTree<T>::CountNodes(const Node* node) const {
 /* Выбирает итератор для заданного обхода */
 template <class T> 
 UniquePtr<Iterator<T>> BinarySearchTree<T>::GetIterator(TraversalOrder order) const {
-    if(order == TraversalOrder::LevelOrder) return UniquePtr<Iterator<T>>(new BFSTreeIterator<T, Node>(root.get()));
+    if(order == TraversalOrder::LevelOrder) return UniquePtr<Iterator<T>>(new BFSTreeIterator<T>(root.get()));
     
-    return UniquePtr<Iterator<T>>(new DFSTreeIterator<T, Node>(root.get(), order));
+    return UniquePtr<Iterator<T>>(new DFSTreeIterator<T>(root.get(), order));
 }
 
 
